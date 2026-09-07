@@ -1,0 +1,157 @@
+r todo (F)"><b>⛶</b>Ajustar</button>
+  </aside>
+  <main id="work"><div id="view" class="view"><svg id="connections" class="connections" width="8000" height="6000"></svg><div id="board" class="board"></div></div><div id="linkHint" class="linkHint hidden">Selecciona una sección de origen</div></main>
+  <div class="zoom"><button id="zout">−</button><span id="ztext">100%</span><button id="zin">＋</button></div>
+  <div id="menu" class="menu hidden"></div>
+  <div id="themePopover" class="themePopover hidden">
+    <div class="themePopHead"><strong>Personalizar proyecto</strong><button id="themeClose" aria-label="Cerrar">×</button></div>
+    <div class="themeRow"><span>Color principal</span><input id="themePrimary" type="color" value="#0067ff"></div>
+    <div class="themeRow"><span>Color secundario</span><input id="themeSecondary" type="color" value="#3b82f6"></div>
+    <div class="themeRow"><span>Acento</span><input id="themeAccent" type="color" value="#8b5cf6"></div>
+    <div class="themeRow"><span>Fondo del canvas</span><input id="themeCanvas" type="color" value="#ffffff"></div>
+    <div class="themePresets">
+      <button data-preset="solare" class="active">SOLARE</button>
+      <button data-preset="ocean">Océano</button>
+      <button data-preset="violet">Violeta</button>
+      <button data-preset="sunset">Cálido</button>
+    </div>
+  </div>
+  <div id="backdrop" class="backdrop hidden">
+    <section class="modal">
+      <div class="modalMain">
+        <div class="mtop"><input id="mtitle" class="mtitle" /><button id="modalClose" class="closeModal" aria-label="Cerrar">×</button></div>
+        <div class="editbar"><button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button><button data-cmd="insertUnorderedList">•≡</button><button data-cmd="insertOrderedList">1≡</button></div>
+        <div id="desc" class="desc" contenteditable="true"></div>
+        <div class="block"><div class="bh">↩ Backlinks <span id="backlinkCount" class="bcount">0</span></div><div id="backlinks" class="backlinks"><div class="empty">Las conexiones de esta sección aparecerán aquí.</div></div></div>
+        <div class="block"><div class="bh">▢ Discusión</div><div class="commentBox"><input id="comment" placeholder="Escribe un comentario…" /><button id="send">Enviar</button></div><div id="comments" class="comments"></div></div>
+      </div>
+      <aside class="modalSide">
+        <div class="actions"><button id="star" title="Favorito">☆</button><button id="watch" title="Seguir">◉</button><button id="delSec" title="Eliminar">⌫</button></div>
+        <div class="label">Responsable</div><div class="field"><input id="assignee" /></div>
+        <div class="label">Etiquetas</div><div id="tags" class="tags"></div><div class="tagin"><input id="tagin" placeholder="Nueva etiqueta" /><button id="addtag">＋</button></div>
+        <div class="label">Color</div><div id="colors" class="colors"></div>
+        <div class="label">Módulo</div><span class="modulePill">▣ Módulo único</span>
+        <div class="label">Actividad</div><div id="activity" class="activity"></div>
+      </aside>
+    </section>
+  </div>
+</section>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+(function(){
+  const auth=document.getElementById('authView');
+  if(auth) auth.classList.remove('hidden');
+  const urls=[
+    'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+    'https://unpkg.com/@supabase/supabase-js@2'
+  ];
+  function showSdkError(){
+    const msg=document.getElementById('authMsg');
+    if(msg) msg.textContent='No pudimos conectar el acceso seguro. Recarga la página o inténtalo nuevamente.';
+  }
+  function start(){
+    try{
+
+const SUPABASE_URL='https://oixqitkoxwoglqfugorb.supabase.co';
+const SUPABASE_KEY='sb_publishable_g4OxrUXM9WpqLOWGdeV8Vw_6rXwoZFf';
+const supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const COLORS=['#0067ff','#3b82f6','#8b5cf6','#14b8a6','#ef5a70','#f59e0b','#0f766e','#334155','#c2410c','#be123c','#047857','#2563eb'];
+const THEME_PRESETS={
+  solare:{primary:'#0067ff',secondary:'#3b82f6',accent:'#8b5cf6',canvas:'#ffffff'},
+  ocean:{primary:'#0f6fb0',secondary:'#1ba7d8',accent:'#18a999',canvas:'#f7fbfd'},
+  violet:{primary:'#6d28d9',secondary:'#8b5cf6',accent:'#c026d3',canvas:'#faf8ff'},
+  sunset:{primary:'#c2410c',secondary:'#f59e0b',accent:'#ef5a70',canvas:'#fffaf5'}
+};
+const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
+const authView=$('#authView'),dashView=$('#dashView'),boardView=$('#boardView'),work=$('#work'),view=$('#view'),board=$('#board'),menu=$('#menu'),backdrop=$('#backdrop'),connectionsSvg=$('#connections'),linkHint=$('#linkHint');
+let currentUser=null,profileName='Usuario',boards=[],S=null,currentSection=null,tool='select',drag=null,pan=null,sectionDrag=null,history=[],future=[],authMode='login',saveTimer=null,camTimer=null,linkSource=null,noteDrag=null,themeTimer=null,schemaReady={connections:true,notes:true,theme:true};
+
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(t._x);t._x=setTimeout(()=>t.classList.add('hidden'),2200)}
+function initials(name){return (name||'U').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'U'}
+function escapeHtml(v){const d=document.createElement('div');d.textContent=v??'';return d.innerHTML}
+function setSync(txt='Guardado'){$('#syncState').textContent=txt}
+function showOnly(which){authView.classList.add('hidden');dashView.classList.add('hidden');boardView.classList.add('hidden');which.classList.remove('hidden')}
+function dbSectionToState(s){return{...s,desc:s.description_html||'',star:s.starred,watch:s.watching,tags:s.tags||[],comments:s.comments||[],activity:s.activity||[]}}
+function stateSectionToDb(s){return{title:s.title,description_html:s.desc||'',assignee:s.assignee||'',color:s.color,position:s.position??0,starred:!!s.star,watching:!!s.watch}}
+
+/* AUTH */
+function renderAuthMode(mode){
+  authMode=mode;
+  const signup=mode==='signup', recovery=mode==='recovery';
+  $('#nameWrap').classList.toggle('hidden',!signup);
+  $('#confirmWrap').classList.toggle('hidden',!recovery);
+  $('#tabLogin').classList.toggle('active',mode==='login');
+  $('#tabSignup').classList.toggle('active',signup);
+  $('.authTabs').classList.toggle('hidden',recovery);
+  $('#googleAuth').classList.toggle('hidden',recovery);
+  $('.orDivider').classList.toggle('hidden',recovery);
+  $('#loginMeta').classList.toggle('hidden',recovery||signup);
+  $('#authSwitchHint').classList.toggle('hidden',recovery);
+  $('#authTitle').textContent=recovery?'Crea una nueva contraseña':signup?'Crea tu cuenta':'Bienvenido de vuelta';
+  $('#authLead').textContent=recovery?'Define una contraseña nueva para recuperar el acceso.':signup?'Registra tu correo corporativo o crea tu cuenta con Google.':'Accede a tus proyectos y continúa exactamente donde los dejaste.';
+  $('#authSubmit').textContent=recovery?'Guardar nueva contraseña':signup?'Crear cuenta':'Ingresar';
+  $('#googleLabel').textContent=signup?'Crear cuenta con Google':'Continuar con Google';
+  $('#emailLabel').textContent=signup?'Correo corporativo':'Correo';
+  $('#passwordLabel').textContent=recovery?'Nueva contraseña':'Contraseña';
+  $('#email').disabled=recovery;
+  $('#email').classList.toggle('hidden',recovery);
+  $('#emailLabel').classList.toggle('hidden',recovery);
+  $('#password').autocomplete=(signup||recovery)?'new-password':'current-password';
+  $('#password').value='';
+  $('#passwordConfirm').value='';
+  $('#authMsg').textContent='';
+  $('#authMsg').classList.remove('ok');
+  $('#authSwitchHint').innerHTML=signup?'¿Ya tienes cuenta? <button id="authSwitchBtn" type="button">Iniciar sesión</button>':'¿No tienes cuenta? <button id="authSwitchBtn" type="button">Crear cuenta</button>';
+  const sw=$('#authSwitchBtn');if(sw)sw.onclick=()=>renderAuthMode(signup?'login':'signup');
+}
+$('#tabLogin').onclick=()=>renderAuthMode('login');
+$('#tabSignup').onclick=()=>renderAuthMode('signup');
+$('#googleAuth').onclick=async()=>{const msg=$('#authMsg');msg.textContent='Conectando con Google…';msg.classList.remove('ok');const{error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}});if(error)msg.textContent=humanAuthError(error.message)};
+
+$('#authForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const email=$('#email').value.trim(),password=$('#password').value,name=$('#fullName').value.trim(),confirm=$('#passwordConfirm').value;
+  const msg=$('#authMsg');msg.textContent='Procesando…';msg.classList.remove('ok');
+  try{
+    if(authMode==='recovery'){
+      if(password.length<8) throw new Error('Password too short');
+      if(password!==confirm) throw new Error('Passwords do not match');
+      const{error}=await supabase.auth.updateUser({password});
+      if(error)throw error;
+      msg.textContent='Contraseña actualizada. Tu sesión quedó abierta.';msg.classList.add('ok');
+      const{data:{user}}=await supabase.auth.getUser();
+      if(user)setTimeout(()=>hydrateUser(user),450);
+    }else if(authMode==='signup'){
+      const{data,error}=await supabase.auth.signUp({email,password,options:{data:{full_name:name||email.split('@')[0]},emailRedirectTo:location.origin}});
+      if(error)throw error;
+      if(!data.session){msg.textContent='Cuenta creada. Revisa tu correo para confirmar el acceso.';msg.classList.add('ok')}
+      else{msg.textContent='Cuenta creada.';msg.classList.add('ok')}
+    }else{
+      const{error}=await supabase.auth.signInWithPassword({email,password});
+      if(error)throw error;
+    }
+  }catch(err){msg.textContent=humanAuthError(err.message)}
+});
+
+$('#forgotBtn').onclick=async()=>{
+  const email=$('#email').value.trim(),msg=$('#authMsg');
+  if(!email){msg.textContent='Escribe tu correo primero.';return}
+  msg.textContent='Enviando…';msg.classList.remove('ok');
+  const{error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin});
+  if(error)msg.textContent=humanAuthError(error.message);
+  else{msg.textContent='Te enviamos un enlace para restablecer tu contraseña.';msg.classList.add('ok')}
+};
+function humanAuthError(m=''){
+  if(/Invalid login/i.test(m))return'Correo o contraseña incorrectos.';
+  if(/already registered/i.test(m))return'Este correo ya tiene una cuenta.';
+  if(/Passwords do not match/i.test(m))return'Las contraseñas no coinciden.';
+  if(/Password|too short/i.test(m))return'La contraseña debe tener al menos 8 caracteres.';
+  return m||'No se pudo completar la operación.'
+}
+
+async function hydrateUser(user){
+  currentUser=user;
+  const{data}=await supabase.from('profiles').select('full_name').eq('id',user.id).maybeSingle();
+  profileName=data?.full_name||user.user_metadata?.full_name||user.email?.split('@')[0]||'Usuario';
+  $('#workspaceEmail').textContent=user.email||'';$('#dashName').textContent=profileN
