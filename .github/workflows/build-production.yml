@@ -7,6 +7,7 @@ on:
       - 'index.html'
       - 'styles.css'
       - 'styles-claude.css'
+      - 'auth-simple.css'
       - 'app.js'
       - '.github/workflows/build-production.yml'
   workflow_dispatch:
@@ -29,8 +30,9 @@ jobs:
           html = Path('index.html').read_text()
           base = Path('styles.css').read_text()
           claude = Path('styles-claude.css').read_text()
+          simple = Path('auth-simple.css').read_text()
           app = Path('app.js').read_text()
-          html = html.replace('<link rel="stylesheet" href="./styles.css">\n<link rel="stylesheet" href="./styles-claude.css">', '<style>\n' + base + '\n' + claude + '\n</style>')
+          html = html.replace('<link rel="stylesheet" href="./styles.css">\n<link rel="stylesheet" href="./styles-claude.css">\n<link rel="stylesheet" href="./auth-simple.css">', '<style>\n' + base + '\n' + claude + '\n' + simple + '\n</style>')
           html = html.replace('<script src="./app.js"></script>', '<script>\n' + app + '\n</script>')
 
           Path('dist').mkdir(exist_ok=True)
@@ -60,6 +62,7 @@ jobs:
           grep -q 'Recientes' dist/index.html
           grep -q '#0067ff' dist/index.html
           grep -q 'createClient' dist/index.html
+          grep -q 'authSimpleWrap' dist/index.html
           for n in 1 2 3 4 5 6 7 8; do test -s "deploy/app.part${n}.bin"; done
           grep -q 'DecompressionStream' deploy/index.html
           grep -q 'app.part8.bin' deploy/index.html
