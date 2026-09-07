@@ -1,25 +1,26 @@
 # SOLARE IA
 
-SOLARE IA es una herramienta visual para organizar arquitectura de sitios y productos mediante proyectos, ventanas, módulos y secciones sobre un canvas interactivo.
+Fuente oficial de SOLARE IA.
 
-## Estado actual
+## Producción
 
-Base recuperada del prototipo funcional de SOLARE IA:
+- Rama oficial: `main`
+- Producción: `https://solare-ia.vercel.app`
+- Supabase: proyecto `SOLARE IA`
 
-- Autenticación con Supabase (correo y Google)
-- Sesión persistente
+## Funcionalidades actuales
+
+- Autenticación y sesión persistente con Supabase
 - Dashboard de proyectos
-- Creación y edición de proyectos
-- Canvas interactivo con pan y zoom
-- Ventanas, módulos y secciones
-- Modal de edición
-- Undo / redo
-- Persistencia del contenido
+- Canvas con ventanas, módulos y secciones
+- Comentarios, etiquetas y actividad
+- Conectores entre secciones y backlinks funcionales
+- Notas adhesivas
+- Tema por proyecto con presets
+- Zoom, pan, ajustar todo, duplicar ventana y atajos
 
-## Stack actual
+## Base de datos
 
-La versión recuperada es un prototipo web estático en HTML, CSS y JavaScript, conectado a Supabase desde el cliente.
+La migración `supabase/migrations/20260907_connections_notes_theme.sql` crea las tablas `connections` y `notes`, añade las columnas `theme_*` a `boards` y aplica RLS usando el modelo existente `private.can_view_board()` / `private.can_edit_board()`.
 
-## Próximos pasos
-
-Esta base se mantendrá como punto de partida para evolucionar SOLARE IA hacia una aplicación modular y colaborativa inspirada funcionalmente en herramientas de diagramación como Whimsical, sin copiar su interfaz.
+La migración fue aplicada a producción el 2026-09-07.
