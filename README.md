@@ -1,62 +1,25 @@
-# IA Board — localhost
+# SOLARE IA
 
-Editor visual de arquitectura de información inspirado en el flujo de Diagram Mode, pero personalizado para el método:
+SOLARE IA es una herramienta visual para organizar arquitectura de sitios y productos mediante proyectos, ventanas, módulos y secciones sobre un canvas interactivo.
 
-**1 ventana → 1 módulo → varias secciones → ficha/modal por sección.**
+## Estado actual
 
-## Ejecutar localmente
+Base recuperada del prototipo funcional de SOLARE IA:
 
-No requiere instalar paquetes.
+- Autenticación con Supabase (correo y Google)
+- Sesión persistente
+- Dashboard de proyectos
+- Creación y edición de proyectos
+- Canvas interactivo con pan y zoom
+- Ventanas, módulos y secciones
+- Modal de edición
+- Undo / redo
+- Persistencia del contenido
 
-### Windows
-1. Abre PowerShell dentro de esta carpeta.
-2. Ejecuta:
+## Stack actual
 
-```powershell
-py -m http.server 3000
-```
+La versión recuperada es un prototipo web estático en HTML, CSS y JavaScript, conectado a Supabase desde el cliente.
 
-3. Abre: `http://localhost:3000`
+## Próximos pasos
 
-### macOS / Linux
-
-```bash
-python3 -m http.server 3000
-```
-
-Abre: `http://localhost:3000`
-
-## Funciones incluidas
-
-- Lienzo blanco con retícula de puntos.
-- Zoom y pan.
-- Ventanas/páginas arrastrables.
-- Regla fija: una ventana tiene un solo módulo.
-- Cada módulo puede tener varias secciones.
-- Click en sección abre ficha/modal completa.
-- Descripción con formato enriquecido básico.
-- Responsable, etiquetas, color, enlace, actividad y discusión.
-- Conectores entre secciones + backlinks automáticos.
-- Notas adhesivas.
-- Reordenamiento y movimiento de secciones entre ventanas.
-- Personalización de colores globales y color por ventana/sección.
-- Undo / redo.
-- Guardado automático en `localStorage`.
-- Exportar/importar tablero en JSON.
-- Doble click en canvas para crear una ventana.
-
-## Atajos
-
-- `V`: seleccionar
-- `H`: mano / mover canvas
-- `P`: nueva ventana
-- `C`: conectar secciones
-- `N`: nota
-- `Ctrl/Cmd + Z`: deshacer
-- `Ctrl/Cmd + Shift + Z`: rehacer
-- `Esc`: cerrar modal / volver a seleccionar
-- `Ctrl/Cmd + rueda`: zoom
-
-## Persistencia
-
-Los cambios quedan guardados en el navegador del equipo donde se ejecuta. Para mover un tablero a otro equipo usa Exportar/Importar JSON.
+Esta base se mantendrá como punto de partida para evolucionar SOLARE IA hacia una aplicación modular y colaborativa inspirada funcionalmente en herramientas de diagramación como Whimsical, sin copiar su interfaz.
