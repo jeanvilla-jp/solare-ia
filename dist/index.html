@@ -104,8 +104,25 @@
 @media(max-width:850px){#dashView{grid-template-columns:1fr}.side{display:none}.dashTop{padding:0 10px}.dashBody{padding:12px}.search{display:none}.welcomeStrip{padding:14px}.welcomeStrip:after{display:none}.cards{grid-template-columns:1fr}.newBoard{padding:0 9px}}
 @media(max-width:980px){.modal{width:calc(100vw - 18px);grid-template-columns:1fr}.modalSide{display:none}.backdrop{padding:9px}.boardCrumb,.sync{display:none}.newPage{padding:0 9px}.boardName{width:42vw}.themePopover{right:8px;left:8px;width:auto}}
 
+/* SOLARE IA — acceso simple */
+#authView.authSimple{position:fixed;inset:0;z-index:100;display:grid;place-items:center;min-height:100dvh;padding:24px;background:#f6f8fb;overflow:auto;color:#182434}
+#authView.authSimple .authSimpleWrap{width:min(100%,400px)}
+#authView.authSimple .authSimpleLogo{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 18px;font-size:13px;font-weight:900;letter-spacing:.08em;color:#172033}
+#authView.authSimple .authSimpleLogo .brandMark{width:30px;height:30px;border-radius:8px}
+#authView.authSimple .authCard{width:100%;max-width:none;margin:0;padding:30px;background:#fff;border:1px solid #e4e8ef;border-radius:14px;box-shadow:0 18px 45px rgba(17,24,39,.08)}
+#authView.authSimple h2{margin:0 0 24px;text-align:center;font-size:22px;line-height:1.2;letter-spacing:-.025em;color:#172033}
+#authView.authSimple .fieldLabel{display:block;margin:0 0 7px;font-size:11px;font-weight:750;color:#4d5b6c}
+#authView.authSimple .authInput{width:100%;height:44px;margin:0 0 16px;padding:0 13px;border:1px solid #dce2ea;border-radius:8px;background:#fff;color:#172033;font-size:13px;outline:none;transition:.15s}
+#authView.authSimple .authInput::placeholder{color:#a2acb8}
+#authView.authSimple .authInput:focus{border-color:#0067ff!important;box-shadow:0 0 0 3px rgba(0,103,255,.08)!important}
+#authView.authSimple .primaryAuth{width:100%;height:44px;margin-top:2px;border:0;border-radius:8px;background:#0067ff!important;color:#fff;font-size:12px;font-weight:850;box-shadow:none}
+#authView.authSimple .primaryAuth:hover{background:#0057d9!important}
+#authView.authSimple .authMsg{min-height:18px;margin:11px 0 0;text-align:center;font-size:11px;color:#dc3545}
+#authView.authSimple .authMsg.ok{color:#168153}
+#authView.authSimple .authTabs,#authView.authSimple #googleAuth,#authView.authSimple .orDivider,#authView.authSimple #nameWrap,#authView.authSimple #confirmWrap,#authView.authSimple #loginMeta,#authView.authSimple #authSwitchHint,#authView.authSimple #authLead{display:none!important}
+@media(max-width:520px){#authView.authSimple{padding:16px;background:#fff}#authView.authSimple .authSimpleWrap{width:100%}#authView.authSimple .authCard{padding:22px 4px;border:0;box-shadow:none}#authView.authSimple h2{font-size:20px}}
+
 </style>
-<link rel="stylesheet" href="./auth-simple.css">
 </head><body>
 
 <section id="authView" class="authSimple">
