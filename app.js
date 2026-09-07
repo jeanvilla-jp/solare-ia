@@ -15,7 +15,7 @@
 const SUPABASE_URL='https://oixqitkoxwoglqfugorb.supabase.co';
 const SUPABASE_KEY='sb_publishable_g4OxrUXM9WpqLOWGdeV8Vw_6rXwoZFf';
 const supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-const COLORS=['#5b45f7','#17b897','#1ba7d8','#ef5a70','#f59e0b','#8b5cf6','#0f766e','#334155','#c2410c','#be123c','#047857','#2563eb'];
+const COLORS=['#0067ff','#3b82f6','#8b5cf6','#14b8a6','#ef5a70','#f59e0b','#0f766e','#334155','#c2410c','#be123c','#047857','#2563eb'];
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const authView=$('#authView'),dashView=$('#dashView'),boardView=$('#boardView'),work=$('#work'),view=$('#view'),board=$('#board'),menu=$('#menu'),backdrop=$('#backdrop');
 let currentUser=null,profileName='Usuario',boards=[],S=null,currentSection=null,tool='select',drag=null,pan=null,sectionDrag=null,history=[],future=[],authMode='login',saveTimer=null,camTimer=null;
@@ -160,7 +160,7 @@ function snapshot(){return JSON.parse(JSON.stringify(S))}function pushHistory(){
 $('#undo').onclick=()=>{if(!history.length)return;future.push(snapshot());S=history.pop();renderBoard();toast('Deshacer aplicado en esta sesión')};$('#redo').onclick=()=>{if(!future.length)return;history.push(snapshot());S=future.pop();renderBoard();toast('Rehacer aplicado en esta sesión')};
 
 /* PAGE CRUD */
-async function addPage(x,y){pushHistory();setSync('Guardando…');const payload={board_id:S.id,title:'Nueva ventana',x,y,color:'#5b45f7'};const{data,error}=await supabase.from('pages').insert(payload).select().single();if(error){toast(error.message);return}const p={...data,index:S.pages.length+1,sections:[]};S.pages.push(p);renderBoard();setSync('Guardado');requestAnimationFrame(()=>editPageTitle(p.id))}
+async function addPage(x,y){pushHistory();setSync('Guardando…');const payload={board_id:S.id,title:'Nueva ventana',x,y,color:'#0067ff'};const{data,error}=await supabase.from('pages').insert(payload).select().single();if(error){toast(error.message);return}const p={...data,index:S.pages.length+1,sections:[]};S.pages.push(p);renderBoard();setSync('Guardado');requestAnimationFrame(()=>editPageTitle(p.id))}
 function editable(el,initial,onDone){el.contentEditable='true';el.classList.add('edit');el.focus();const range=document.createRange();range.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(range);let done=false;const finish=async(cancel=false)=>{if(done)return;done=true;const v=cancel?initial:((el.textContent||'').trim()||'Sin título');el.contentEditable='false';el.classList.remove('edit');await onDone(v)};el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish()}if(e.key==='Escape'){e.preventDefault();finish(true)}};el.onblur=()=>finish()}
 function findPage(id){return S.pages.find(p=>p.id===id)}function findSection(id){for(const p of S.pages){const s=p.sections.find(x=>x.id===id);if(s)return{p,s}}return null}
 function editPageTitle(id){const p=findPage(id),el=document.querySelector(`[data-id="${CSS.escape(id)}"] .wtitle`);if(!p||!el)return;editable(el,p.title,async v=>{p.title=v;setSync('Guardando…');const{error}=await supabase.from('pages').update({title:v}).eq('id',id);if(error)toast(error.message);setSync('Guardado');renderBoard()})}
