@@ -37,20 +37,27 @@ jobs:
           Path('dist/index.html').write_text(html)
 
           Path('deploy').mkdir(exist_ok=True)
-          Path('deploy/app.html.gz').write_bytes(gzip.compress(html.encode(), compresslevel=9, mtime=0))
-          loader = '''<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SOLARE IA</title><meta name="theme-color" content="#0067ff"><style>html,body{margin:0;width:100%;height:100%;background:#fff}</style></head><body><script>(async()=>{try{const r=await fetch('./app.html.gz',{cache:'no-store'});if(!r.ok)throw new Error('No se pudo cargar SOLARE IA');const stream=r.body.pipeThrough(new DecompressionStream('gzip'));const html=await new Response(stream).text();document.open();document.write(html);document.close()}catch(e){document.body.innerHTML='<div style="font:14px system-ui;padding:32px">No se pudo iniciar SOLARE IA. Recarga la página.</div>';console.error(e)}})();</script></body></html>'''
+          packed = gzip.compress(html.encode(), compresslevel=9, mtime=0)
+          cut = (len(packed) + 1) // 2
+          Path('deploy/app.part1.bin').write_bytes(packed[:cut])
+          Path('deploy/app.part2.bin').write_bytes(packed[cut:])
+          old = Path('deploy/app.html.gz')
+          if old.exists(): old.unlink()
+
+          loader = '''<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SOLARE IA</title><meta name="theme-color" content="#0067ff"><style>html,body{margin:0;width:100%;height:100%;background:#fff}</style></head><body><script>(async()=>{try{const rs=await Promise.all(['./app.part1.bin','./app.part2.bin'].map(x=>fetch(x,{cache:'no-store'})));if(rs.some(r=>!r.ok))throw new Error('No se pudo cargar SOLARE IA');const bs=await Promise.all(rs.map(r=>r.arrayBuffer()));const n=bs.reduce((a,b)=>a+b.byteLength,0),u=new Uint8Array(n);let o=0;for(const b of bs){u.set(new Uint8Array(b),o);o+=b.byteLength}const stream=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'));const html=await new Response(stream).text();document.open();document.write(html);document.close()}catch(e){document.body.innerHTML='<div style="font:14px system-ui;padding:32px">No se pudo iniciar SOLARE IA. Recarga la página.</div>';console.error(e)}})();</script></body></html>'''
           Path('deploy/index.html').write_text(loader)
           PY
           grep -q 'Recientes' dist/index.html
           grep -q '#0067ff' dist/index.html
           grep -q 'createClient' dist/index.html
-          test -s deploy/app.html.gz
+          test -s deploy/app.part1.bin
+          test -s deploy/app.part2.bin
           grep -q 'DecompressionStream' deploy/index.html
       - name: Commit production bundle
         shell: bash
         run: |
           git config user.name "SOLARE IA"
           git config user.email "actions@users.noreply.github.com"
-          git add dist/index.html deploy/index.html deploy/app.html.gz
+          git add -A dist deploy
           git commit -m "build: refresh SOLARE production bundle" || exit 0
           git push
