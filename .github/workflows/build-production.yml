@@ -25,7 +25,6 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-          import gzip
 
           html = Path('index.html').read_text()
           base = Path('styles.css').read_text()
@@ -40,32 +39,36 @@ jobs:
 
           deploy = Path('deploy')
           deploy.mkdir(exist_ok=True)
-          for old in deploy.glob('app.part*.bin'):
-              old.unlink()
+          for pattern in ('app.part*.bin', 'app.part*.txt'):
+              for old in deploy.glob(pattern):
+                  old.unlink()
           old_gz = deploy / 'app.html.gz'
-          if old_gz.exists(): old_gz.unlink()
+          if old_gz.exists():
+              old_gz.unlink()
 
-          packed = gzip.compress(html.encode(), compresslevel=9, mtime=0)
+          # Split the final HTML as plain UTF-8 text. The browser only needs
+          # fetch() + join(); no gzip/DecompressionStream compatibility layer.
           count = 8
-          size = (len(packed) + count - 1) // count
+          size = (len(html) + count - 1) // count
           names = []
           for i in range(count):
-              chunk = packed[i*size:(i+1)*size]
-              name = f'app.part{i+1}.bin'
-              (deploy / name).write_bytes(chunk)
+              chunk = html[i*size:(i+1)*size]
+              name = f'app.part{i+1}.txt'
+              (deploy / name).write_text(chunk)
               names.append('./' + name)
 
           files_js = '[' + ','.join(repr(x) for x in names) + ']'
-          loader = f'''<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SOLARE IA</title><meta name="theme-color" content="#0067ff"><meta name="solare-source" content="github-main"><style>html,body{{margin:0;width:100%;height:100%;background:#fff}}</style></head><body><script>(async()=>{{try{{const rs=await Promise.all({files_js}.map(x=>fetch(x,{{cache:'no-store'}})));if(rs.some(r=>!r.ok))throw new Error('No se pudo cargar SOLARE IA');const bs=await Promise.all(rs.map(r=>r.arrayBuffer()));const n=bs.reduce((a,b)=>a+b.byteLength,0),u=new Uint8Array(n);let o=0;for(const b of bs){{u.set(new Uint8Array(b),o);o+=b.byteLength}}const stream=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'));const html=await new Response(stream).text();document.open();document.write(html);document.close()}}catch(e){{document.body.innerHTML='<div style="font:14px system-ui;padding:32px">No se pudo iniciar SOLARE IA. Recarga la página.</div>';console.error(e)}}}})();</script></body></html>'''
+          loader = f'''<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SOLARE IA</title><meta name="theme-color" content="#0067ff"><meta name="solare-source" content="github-main-plain"><style>html,body{{margin:0;width:100%;height:100%;background:#fff}}</style></head><body><script>(async()=>{{try{{const rs=await Promise.all({files_js}.map(x=>fetch(x,{{cache:'no-store'}})));if(rs.some(r=>!r.ok))throw new Error('No se pudo cargar SOLARE IA');const ts=await Promise.all(rs.map(r=>r.text()));const html=ts.join('');document.open();document.write(html);document.close()}}catch(e){{document.body.innerHTML='<div style="font:14px system-ui;padding:32px">No se pudo iniciar SOLARE IA. Recarga la página.</div>';console.error(e)}}}})();</script></body></html>'''
           (deploy / 'index.html').write_text(loader)
           PY
           grep -q 'Recientes' dist/index.html
           grep -q '#0067ff' dist/index.html
           grep -q 'createClient' dist/index.html
           grep -q 'authSimpleWrap' dist/index.html
-          for n in 1 2 3 4 5 6 7 8; do test -s "deploy/app.part${n}.bin"; done
-          grep -q 'DecompressionStream' deploy/index.html
-          grep -q 'app.part8.bin' deploy/index.html
+          for n in 1 2 3 4 5 6 7 8; do test -s "deploy/app.part${n}.txt"; done
+          grep -q 'github-main-plain' deploy/index.html
+          grep -q 'app.part8.txt' deploy/index.html
+          ! grep -q 'DecompressionStream' deploy/index.html
       - name: Commit production bundle
         shell: bash
         run: |
