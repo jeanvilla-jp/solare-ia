@@ -8,6 +8,7 @@ on:
       - 'styles.css'
       - 'styles-claude.css'
       - 'app.js'
+      - '.github/workflows/build-production.yml'
   workflow_dispatch:
 
 permissions:
