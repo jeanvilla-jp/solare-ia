@@ -68,19 +68,41 @@
     <div class="boardBrand"><span class="brandMark"></span><span class="boardCrumb">Privado /</span></div>
     <input id="boardName" class="boardName" />
     <span id="syncState" class="sync">Guardado</span>
-    <div class="boardTopActions"><button id="undo" class="topIcon" title="Deshacer">↶</button><button id="redo" class="topIcon" title="Rehacer">↷</button><button id="newPage" class="newPage">＋ Nueva ventana</button><div id="boardAvatar" class="boardAvatar">U</div></div>
+    <div class="boardTopActions"><button id="undo" class="topIcon" title="Deshacer (Ctrl+Z)">↶</button><button id="redo" class="topIcon" title="Rehacer (Ctrl+Shift+Z)">↷</button><button id="themeBtn" class="topIcon" title="Personalizar colores">◐</button><button id="newPage" class="newPage">＋ Nueva ventana</button><div id="boardAvatar" class="boardAvatar">U</div></div>
   </header>
-  <aside class="tools"><button class="tool active" data-tool="select"><b>⌁</b>Seleccionar</button><button class="tool" data-tool="hand"><b>✋</b>Mano</button><div class="toolSep"></div><button class="tool" data-tool="page"><b>▭</b>Ventana</button></aside>
-  <main id="work"><div id="view" class="view"><div id="board" class="board"></div></div></main>
+  <aside class="tools">
+    <button class="tool active" data-tool="select" title="Seleccionar (V)"><b>⌁</b>Seleccionar</button>
+    <button class="tool" data-tool="hand" title="Mano (H)"><b>✋</b>Mano</button>
+    <div class="toolSep"></div>
+    <button class="tool" data-tool="page" title="Nueva ventana (P)"><b>▭</b>Ventana</button>
+    <button class="tool" data-tool="connect" title="Conectar secciones (C)"><b>↗</b>Conectar</button>
+    <button class="tool" data-tool="note" title="Nota (N)"><b>▱</b>Nota</button>
+    <div class="toolSep"></div>
+    <button class="tool" id="fitTool" title="Ajustar todo (F)"><b>⛶</b>Ajustar</button>
+  </aside>
+  <main id="work"><div id="view" class="view"><svg id="connections" class="connections" width="8000" height="6000"></svg><div id="board" class="board"></div></div><div id="linkHint" class="linkHint hidden">Selecciona una sección de origen</div></main>
   <div class="zoom"><button id="zout">−</button><span id="ztext">100%</span><button id="zin">＋</button></div>
   <div id="menu" class="menu hidden"></div>
+  <div id="themePopover" class="themePopover hidden">
+    <div class="themePopHead"><strong>Personalizar proyecto</strong><button id="themeClose" aria-label="Cerrar">×</button></div>
+    <div class="themeRow"><span>Color principal</span><input id="themePrimary" type="color" value="#0067ff"></div>
+    <div class="themeRow"><span>Color secundario</span><input id="themeSecondary" type="color" value="#3b82f6"></div>
+    <div class="themeRow"><span>Acento</span><input id="themeAccent" type="color" value="#8b5cf6"></div>
+    <div class="themeRow"><span>Fondo del canvas</span><input id="themeCanvas" type="color" value="#ffffff"></div>
+    <div class="themePresets">
+      <button data-preset="solare" class="active">SOLARE</button>
+      <button data-preset="ocean">Océano</button>
+      <button data-preset="violet">Violeta</button>
+      <button data-preset="sunset">Cálido</button>
+    </div>
+  </div>
   <div id="backdrop" class="backdrop hidden">
     <section class="modal">
       <div class="modalMain">
         <div class="mtop"><input id="mtitle" class="mtitle" /><button id="modalClose" class="closeModal" aria-label="Cerrar">×</button></div>
         <div class="editbar"><button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button><button data-cmd="insertUnorderedList">•≡</button><button data-cmd="insertOrderedList">1≡</button></div>
         <div id="desc" class="desc" contenteditable="true"></div>
-        <div class="block"><div class="bh">↩ Backlinks</div><div class="empty">Las conexiones de esta sección aparecerán aquí.</div></div>
+        <div class="block"><div class="bh">↩ Backlinks <span id="backlinkCount" class="bcount">0</span></div><div id="backlinks" class="backlinks"><div class="empty">Las conexiones de esta sección aparecerán aquí.</div></div></div>
         <div class="block"><div class="bh">▢ Discusión</div><div class="commentBox"><input id="comment" placeholder="Escribe un comentario…" /><button id="send">Enviar</button></div><div id="comments" class="comments"></div></div>
       </div>
       <aside class="modalSide">
