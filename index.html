@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IA Board — Arquitectura de información</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f9f84'/%3E%3Cpath d='M18 20h28v7H18zm0 17h28v7H18z' fill='white'/%3E%3C/svg%3E"/>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="brand-mark" aria-label="IA Board">IA</button>
+        <div class="crumbs">
+          <span class="crumb-muted">Tableros</span>
+          <span class="slash">/</span>
+          <span class="crumb-muted" id="projectName">Sitio web</span>
+          <span class="slash">/</span>
+          <input id="boardTitle" class="board-title" value="Arquitectura de información" aria-label="Nombre del tablero"/>
+        </div>
+        <span class="save-state" id="saveState">Guardado local</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" id="undoBtn" title="Deshacer (Ctrl+Z)">↶</button>
+        <button class="icon-btn" id="redoBtn" title="Rehacer (Ctrl+Shift+Z)">↷</button>
+        <span class="top-divider"></span>
+        <button class="icon-btn" id="themeBtn" title="Personalizar colores">◐</button>
+        <button class="icon-btn" id="exportBtn" title="Exportar JSON">⇩</button>
+        <label class="icon-btn file-label" title="Importar JSON">⇧<input id="importInput" type="file" accept="application/json"/></label>
+        <span class="top-divider"></span>
+        <button class="share-btn" id="newPageTopBtn">＋ Nueva ventana</button>
+      </div>
+    </header>
+
+    <aside class="toolbar" aria-label="Herramientas">
+      <button class="tool active" data-tool="select" title="Seleccionar (V)">
+        <span class="tool-icon">⌁</span><span>Seleccionar</span>
+      </button>
+      <button class="tool" data-tool="hand" title="Mover lienzo (H)">
+        <span class="tool-icon">✋</span><span>Mano</span>
+      </button>
+      <div class="tool-sep"></div>
+      <button class="tool" data-tool="page" title="Nueva ventana (P)">
+        <span class="tool-icon">▭</span><span>Ventana</span>
+      </button>
+      <button class="tool" data-tool="link" title="Conectar secciones (C)">
+        <span class="tool-icon">↗</span><span>Conectar</span>
+      </button>
+      <button class="tool" data-tool="note" title="Agregar nota (N)">
+        <span class="tool-icon">▱</span><span>Nota</span>
+      </button>
+      <div class="tool-sep"></div>
+      <button class="tool" id="fitBtn" title="Ajustar todo">
+        <span class="tool-icon">⛶</span><span>Ajustar</span>
+      </button>
+    </aside>
+
+    <main id="workspace" class="workspace" tabindex="0">
+      <div id="viewport" class="viewport">
+        <svg id="connections" class="connections" width="5000" height="3000" viewBox="0 0 5000 3000" aria-hidden="true"></svg>
+        <div id="board" class="board"></div>
+      </div>
+      <div id="linkHint" class="link-hint hidden">Selecciona una sección de origen</div>
+    </main>
+
+    <div class="zoom-panel">
+      <button id="zoomOut">−</button>
+      <span id="zoomText">100%</span>
+      <button id="zoomIn">＋</button>
+    </div>
+
+    <div id="themePopover" class="theme-popover hidden">
+      <div class="popover-head"><strong>Personalizar tablero</strong><button id="themeClose">×</button></div>
+      <div class="theme-row"><span>Color principal</span><input id="primaryColor" type="color" value="#0f9f84"></div>
+      <div class="theme-row"><span>Color secundario</span><input id="secondaryColor" type="color" value="#1677d2"></div>
+      <div class="theme-row"><span>Acento</span><input id="accentColor" type="color" value="#6d5dfc"></div>
+      <div class="theme-row"><span>Fondo</span><input id="canvasColor" type="color" value="#fbfcfd"></div>
+      <div class="presets">
+        <button data-preset="emerald">Esmeralda</button>
+        <button data-preset="ocean">Océano</button>
+        <button data-preset="violet">Violeta</button>
+        <button data-preset="sunset">Cálido</button>
+      </div>
+    </div>
+
+    <div id="sectionModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <section class="section-modal">
+        <div class="section-main">
+          <div class="modal-topline">
+            <input id="modalTitle" class="modal-title" value="Sección" />
+            <button class="modal-close" id="modalClose" aria-label="Cerrar">×</button>
+          </div>
+
+          <div class="editor-toolbar" id="editorToolbar">
+            <select id="blockFormat" title="Estilo de texto">
+              <option value="p">Párrafo</option>
+              <option value="h2">Título 2</option>
+              <option value="h3">Título 3</option>
+            </select>
+            <span class="editor-sep"></span>
+            <button data-command="bold"><b>B</b></button>
+            <button data-command="italic"><i>I</i></button>
+            <button data-command="insertUnorderedList">•≡</button>
+            <button data-command="insertOrderedList">1≡</button>
+            <button data-command="createLink">🔗</button>
+          </div>
+          <div id="descriptionEditor" class="description-editor" contenteditable="true" data-placeholder="Añade una descripción..."></div>
+
+          <section class="modal-section">
+            <div class="section-heading"><span>↩</span><strong>Backlinks</strong><span class="count-pill" id="backlinkCount">0</span></div>
+            <div id="backlinkList" class="backlink-list"><div class="empty-inline">Aún no hay conexiones hacia esta sección.</div></div>
+          </section>
+
+          <section class="modal-section discussion-section">
+            <div class="section-heading"><span>▢</span><strong>Discusión</strong></div>
+            <div class="comment-composer">
+              <div class="avatar">JL</div>
+              <input id="commentInput" placeholder="Escribe un comentario..." />
+              <button id="commentSend">Enviar</button>
+            </div>
+            <div id="commentsList" class="comments-list"></div>
+          </section>
+        </div>
+
+        <aside class="section-properties">
+          <div class="properties-actions">
+            <button id="copySectionLink" title="Copiar enlace">🔗</button>
+            <button id="toggleWatch" title="Seguir">🔔</button>
+            <button id="toggleStar" title="Favorito">☆</button>
+            <button id="deleteSection" class="danger" title="Eliminar">🗑</button>
+          </div>
+
+          <label class="property-label">Responsable</label>
+          <div class="assignee-control"><span class="avatar small">JL</span><input id="assigneeInput" value="Jean" /></div>
+
+          <label class="property-label">Etiquetas</label>
+          <div id="tagsWrap" class="tags-wrap"></div>
+          <div class="tag-add"><input id="tagInput" placeholder="Nueva etiqueta"/><button id="tagAddBtn">＋</button></div>
+
+          <label class="property-label">Color de sección</label>
+          <div id="sectionColors" class="color-grid"></div>
+
+          <label class="property-label">Módulo</label>
+          <div class="stack-pill">▣ Módulo único</div>
+
+          <label class="property-label">Actividad</label>
+          <div id="activityList" class="activity-list"></div>
+
+          <label class="property-label">Enlace externo</label>
+          <div class="link-field"><input id="externalLink" placeholder="https://..."/><button id="openExternal">↗</button></div>
+        </aside>
+      </section>
+    </div>
+
+    <div id="pageMenu" class="context-menu hidden"></div>
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
