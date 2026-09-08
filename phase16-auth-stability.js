@@ -1,148 +1,125 @@
 (function(){
 'use strict';
+
 const AUTH_SCRIPT_RE=/@supabase\/supabase-js/i;
-const STORAGE='sb-oixqitkoxwoglqfugorb-auth-token';
-const SESSION_TIMEOUT=2500;
 let sdkLoading=false;
-let sdkLoaded=false;
+let sdkReady=false;
+const waitingScripts=[];
 
-function readStoredSession(){
-  try{
-    const raw=localStorage.getItem(STORAGE);
-    if(!raw)return null;
-    const parsed=JSON.parse(raw);
-    const session=parsed?.currentSession||parsed;
-    if(!session?.access_token||!session?.refresh_token||!session?.user?.id)return null;
-    const exp=Number(session.expires_at||0);
-    if(exp&&exp<=Math.floor(Date.now()/1000)-15)return null;
-    return session;
-  }catch(_e){return null}
-}
-
-function withTimeout(promise,ms,fallback){
-  return Promise.race([
-    promise,
-    new Promise(resolve=>setTimeout(()=>resolve(fallback),ms))
-  ]);
-}
-
-function hardenAuth(client){
-  if(!client?.auth||client.__solareAuthHardened)return client;
+function makeAuthCallbacksNonBlocking(client){
+  if(!client?.auth||client.__solareAuthClean)return client;
 
   const originalOnAuthStateChange=client.auth.onAuthStateChange.bind(client.auth);
   client.auth.onAuthStateChange=function(callback){
     if(typeof callback!=='function')return originalOnAuthStateChange(callback);
     return originalOnAuthStateChange(function(event,session){
+      // Supabase recommends avoiding awaited database work inside the auth callback.
+      // Run SOLARE's callback after the auth event completes so sign-in cannot deadlock.
       setTimeout(()=>{
         try{
           const result=callback(event,session);
-          if(result&&typeof result.catch==='function')result.catch(err=>console.error('SOLARE auth callback:',err));
-        }catch(err){console.error('SOLARE auth callback:',err)}
+          if(result&&typeof result.catch==='function'){
+            result.catch(error=>console.error('SOLARE auth callback error:',error));
+          }
+        }catch(error){
+          console.error('SOLARE auth callback error:',error);
+        }
       },0);
     });
   };
 
-  const originalGetSession=client.auth.getSession.bind(client.auth);
-  client.auth.getSession=async function(){
-    const stored=readStoredSession();
-    if(stored)return{data:{session:stored},error:null};
-    const timeoutResult={data:{session:null},error:null};
-    try{return await withTimeout(originalGetSession(),SESSION_TIMEOUT,timeoutResult)}catch(error){return{data:{session:null},error}}
-  };
-
-  const originalSignOut=client.auth.signOut.bind(client.auth);
-  client.auth.signOut=async function(options){
-    localStorage.removeItem(STORAGE);
-    const timeoutResult={error:null};
-    try{return await withTimeout(originalSignOut(options),SESSION_TIMEOUT,timeoutResult)}catch(_e){return timeoutResult}
-  };
-
-  try{Object.defineProperty(client,'__solareAuthHardened',{value:true})}catch(_e){client.__solareAuthHardened=true}
+  try{Object.defineProperty(client,'__solareAuthClean',{value:true})}
+  catch(_error){client.__solareAuthClean=true}
   return client;
 }
 
 function installSharedClient(){
   const lib=window.supabase;
   if(!lib||typeof lib.createClient!=='function'||window.__solareSharedClientInstalled)return;
-  const original=lib.createClient.bind(lib);
-  const clients=new Map();
-  const solareLock=async function(_name,_acquireTimeout,fn){return await fn()};
 
-  const createClient=function(url,key,options){
+  const originalCreateClient=lib.createClient.bind(lib);
+  const clients=new Map();
+
+  function createClient(url,key,options){
     const cacheKey=`${url}::${key}`;
     if(clients.has(cacheKey))return clients.get(cacheKey);
-    const opts=options&&typeof options==='object'?options:{};
-    const auth=opts.auth&&typeof opts.auth==='object'?opts.auth:{};
-    const client=hardenAuth(original(url,key,{...opts,auth:{...auth,lock:solareLock}}));
+
+    const client=makeAuthCallbacksNonBlocking(originalCreateClient(url,key,options));
     clients.set(cacheKey,client);
     window.__solareSupabaseClient=client;
     return client;
-  };
+  }
 
   try{
-    window.supabase=new Proxy(lib,{get(target,prop,receiver){
-      if(prop==='createClient')return createClient;
-      return Reflect.get(target,prop,receiver);
-    }});
-  }catch(_e){
-    try{window.supabase={...lib,createClient}}catch(_e2){}
+    window.supabase=new Proxy(lib,{
+      get(target,prop,receiver){
+        if(prop==='createClient')return createClient;
+        return Reflect.get(target,prop,receiver);
+      }
+    });
+  }catch(_error){
+    window.supabase={...lib,createClient};
   }
+
   window.__solareSharedClientInstalled=true;
+  window.__solareAuthBootstrap='clean-v1';
 }
 
-function patchSupabaseLoader(){
+function finishWaiting(success){
+  const queued=waitingScripts.splice(0);
+  queued.forEach(script=>{
+    const handler=success?script.onload:script.onerror;
+    if(typeof handler==='function')setTimeout(()=>handler.call(script,new Event(success?'load':'error')),0);
+  });
+}
+
+function patchLegacySdkLoader(){
   const head=document.head;
-  if(!head||head.__solareAuthLoaderPatched)return;
-  head.__solareAuthLoaderPatched=true;
+  if(!head||head.__solareSdkLoaderClean)return;
+  head.__solareSdkLoaderClean=true;
+
   const append=head.appendChild.bind(head);
   head.appendChild=function(node){
-    if(!(node instanceof HTMLScriptElement)||!AUTH_SCRIPT_RE.test(node.src||''))return append(node);
+    if(!(node instanceof HTMLScriptElement)||!AUTH_SCRIPT_RE.test(node.src||'')){
+      return append(node);
+    }
 
-    if(window.supabase?.createClient){
+    if(window.supabase&&typeof window.supabase.createClient==='function'){
       installSharedClient();
-      queueMicrotask(()=>node.onload?.(new Event('load')));
+      if(typeof node.onload==='function')setTimeout(()=>node.onload.call(node,new Event('load')),0);
       return node;
     }
 
     if(sdkLoading){
-      const wait=setInterval(()=>{
-        if(!sdkLoaded)return;
-        clearInterval(wait);
-        installSharedClient();
-        node.onload?.(new Event('load'));
-      },40);
+      waitingScripts.push(node);
       return node;
     }
 
     sdkLoading=true;
-    node.src='/api/supabase-sdk.js?v=2.44.4-stable';
+    node.src='/api/supabase-sdk.js?v=2.44.4-clean1';
     const originalLoad=node.onload;
     const originalError=node.onerror;
-    node.onload=function(ev){
+
+    node.onload=function(event){
       sdkLoading=false;
-      sdkLoaded=true;
+      sdkReady=true;
       installSharedClient();
-      originalLoad?.call(node,ev);
+      if(typeof originalLoad==='function')originalLoad.call(node,event);
+      finishWaiting(true);
     };
-    node.onerror=function(ev){
+
+    node.onerror=function(event){
       sdkLoading=false;
+      sdkReady=false;
       const msg=document.getElementById('authMsg');
-      if(msg)msg.textContent='No pudimos cargar el acceso. Recarga la página.';
-      originalError?.call(node,ev);
+      if(msg)msg.textContent='No se pudo cargar el acceso de SOLARE. Recarga la página.';
+      if(typeof originalError==='function')originalError.call(node,event);
+      finishWaiting(false);
     };
+
     return append(node);
   };
 }
 
-function loadDirectLogin(){
-  if(document.querySelector('script[data-solare-direct-auth]'))return;
-  const script=document.createElement('script');
-  script.src='./auth-direct.js?v=20260908f';
-  script.async=false;
-  script.dataset.solareDirectAuth='1';
-  document.head.appendChild(script);
-}
-
-patchSupabaseLoader();
-loadDirectLogin();
+patchLegacySdkLoader();
 })();
