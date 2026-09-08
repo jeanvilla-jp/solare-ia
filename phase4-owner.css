@@ -1,0 +1,5 @@
+.phase4OwnerCommentTop{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+.phase4OwnerCommentTop>b{font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phase4OwnerCommentTop>time{margin-left:auto;font-size:10px;color:#8a93a3;white-space:nowrap}
+.phase4GuestFlag{display:inline-flex;align-items:center;min-height:20px;padding:0 7px;border-radius:999px;background:#eef5ff;color:#0067ff;font-size:9px;font-weight:800;letter-spacing:.02em}
+.commentItem>.phase4OwnerCommentTop+div{white-space:pre-wrap;word-break:break-word}
