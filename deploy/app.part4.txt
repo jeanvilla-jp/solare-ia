@@ -1,5 +1,4 @@
-amily:inherit;padding:4px}
-.note-card textarea::placeholder{color:#b7ac5c}
+d textarea::placeholder{color:#b7ac5c}
 .note-delete{align-self:flex-end;width:20px;height:20px;border:0;background:transparent;color:#8a7f2e;font-size:15px;line-height:1;cursor:pointer}
 .note-delete:hover{color:#4a4110}
 
@@ -47,6 +46,7 @@ amily:inherit;padding:4px}
 <link rel="stylesheet" href="./phase4-owner.css">
 <link rel="stylesheet" href="./phase5-teams.css">
 <link rel="stylesheet" href="./phase5-team-dashboard.css">
+<link rel="stylesheet" href="./phase8-account.css">
 </head><body>
 
 <section id="authView" class="authSimple">
@@ -127,4 +127,4 @@ amily:inherit;padding:4px}
   <div id="backdrop" class="backdrop hidden">
     <section class="modal">
       <div class="modalMain">
-        <div class="mtop"><input id="mti
+        <div class="mtop"><input id=
