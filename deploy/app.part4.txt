@@ -1,4 +1,4 @@
-d textarea::placeholder{color:#b7ac5c}
+extarea::placeholder{color:#b7ac5c}
 .note-delete{align-self:flex-end;width:20px;height:20px;border:0;background:transparent;color:#8a7f2e;font-size:15px;line-height:1;cursor:pointer}
 .note-delete:hover{color:#4a4110}
 
@@ -127,4 +127,4 @@ d textarea::placeholder{color:#b7ac5c}
   <div id="backdrop" class="backdrop hidden">
     <section class="modal">
       <div class="modalMain">
-        <div class="mtop"><input id=
+        <div class="mtop"><input id="mti
