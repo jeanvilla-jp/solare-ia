@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/maintenance.html" },
+    { "source": "/index.html", "destination": "/maintenance.html" },
+    { "source": "/share.html", "destination": "/maintenance.html" }
+  ]
+}
