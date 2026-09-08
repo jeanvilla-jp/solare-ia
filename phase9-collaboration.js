@@ -15,8 +15,9 @@ function canEdit(){return state.role==='owner'||state.role==='editor'}
 function escapeCssUrl(v=''){return v.replace(/["\\\n\r]/g,c=>encodeURIComponent(c))}
 function toast(m){const t=$('#toast');if(!t)return;t.textContent=m;t.classList.remove('hidden');clearTimeout(t._p9);t._p9=setTimeout(()=>t.classList.add('hidden'),2600)}
 
-function detectBoard(input){try{const raw=typeof input==='string'?input:input?.url;if(!raw)return;const u=new URL(raw,location.href);if(!u.pathname.endsWith('/rest/v1/boards'))return;const m=(u.searchParams.get('id')||'').match(/^eq\.([0-9a-f-]{36})$/i);if(!m||m[1]===state.boardId)return;state.boardId=m[1];state.role=null;state.people=[];closePop();setTimeout(()=>loadAccess(m[1]),0)}catch{}}
+function detectBoard(input){try{const raw=typeof input==='string'?input:input?.url;if(!raw)return;const u=new URL(raw,location.href);if(!u.pathname.endsWith('/rest/v1/boards'))return;const m=(u.searchParams.get('id')||'').match(/^eq\.([0-9a-f-]{36})$/i);if(!m||m[1]===state.boardId)return;setBoard(m[1])}catch{}}
 window.fetch=function(input,init){detectBoard(input);return previousFetch(input,init)};
+function setBoard(id){if(!id||id===state.boardId)return;state.boardId=id;state.role=null;state.people=[];closePop();setTimeout(()=>loadAccess(id),0)}
 
 function ensureUi(){
   const actions=$('#boardView .boardTopActions');if(!actions)return false;
@@ -49,7 +50,7 @@ function applyRestrictions(){
   if(state.role==='commenter'||state.role==='viewer'){notice.classList.remove('hidden');notice.innerHTML=state.role==='commenter'?'<b>Comentar</b><span>Puedes revisar y comentar, pero no modificar el sitemap.</span>':'<b>Solo lectura</b><span>Puedes revisar el proyecto sin modificarlo.</span>'}else notice?.classList.add('hidden');
   noAccess?.classList.toggle('hidden',state.role!=='none');
 }
-function settleRestrictions(){applyRestrictions();[120,360,900,1800].forEach(ms=>setTimeout(()=>{applyRestrictions();renderStack()},ms))}
+function settleRestrictions(){applyRestrictions();[120,360,900].forEach(ms=>setTimeout(()=>{applyRestrictions();renderStack()},ms))}
 async function loadAccess(id){const n=++state.seq;if(!session())return;try{const [roleData,people]=await Promise.all([api('/rest/v1/rpc/get_my_board_role',{method:'POST',body:{p_board_id:id}}),api('/rest/v1/rpc/get_board_collaborators',{method:'POST',body:{p_board_id:id}})]);if(n!==state.seq||state.boardId!==id)return;state.role=Array.isArray(roleData)?roleData[0]:roleData;state.people=Array.isArray(people)?people:[];ensureUi();renderStack();renderPeople();settleRestrictions()}catch(e){if(n!==state.seq)return;console.warn('SOLARE Phase 9:',e.message);if(/board_access_required|42501|permission/i.test(e.message||'')){state.role='none';settleRestrictions()}}}
 
 function blockEditEvent(e){if(!state.boardId||canEdit())return false;const t=e.target;if(!t)return false;const editTarget=t.closest?.('#newPage,#themeBtn,#undo,#redo,.tool[data-tool="page"],.tool[data-tool="connect"],.tool[data-tool="note"],.window .more,.window .addsec,.row .reorder,.row .dots,.note-delete,.editbar button,#addtag,#colors button,#star,#watch,#delSec');if(editTarget){e.preventDefault();e.stopImmediatePropagation();toast(state.role==='commenter'?'Tu permiso permite comentar, no editar.':'Este proyecto está en solo lectura.');return true}return false}
@@ -59,6 +60,7 @@ document.addEventListener('pointerdown',e=>{if(!state.boardId||canEdit())return;
 document.addEventListener('click',e=>{if(!state.boardId||canEdit())return;if(e.target.closest?.('#modalClose')){e.preventDefault();e.stopImmediatePropagation();$('#backdrop')?.classList.add('hidden')}if(e.target.closest?.('#backDash')){e.preventDefault();e.stopImmediatePropagation();location.href=location.origin}},true);
 document.addEventListener('keydown',e=>{if(!state.boardId||canEdit())return;if(e.key==='Escape'&&!$('#backdrop')?.classList.contains('hidden')){e.preventDefault();e.stopImmediatePropagation();$('#backdrop')?.classList.add('hidden')}if(!['INPUT','TEXTAREA'].includes(e.target?.tagName)&&!e.target?.isContentEditable&&['p','c','n'].includes(e.key.toLowerCase())){e.preventDefault();e.stopImmediatePropagation()}},true);
 window.addEventListener('resize',()=>{if(pop&&!pop.classList.contains('hidden'))positionPop()});
+window.addEventListener('solare:board-resolved',e=>{const id=e.detail?.boardId;if(id)setBoard(id)});
 
 function boot(){ensureUi()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
