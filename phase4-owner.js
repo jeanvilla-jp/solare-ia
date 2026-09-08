@@ -3,12 +3,13 @@
 
   const SUPABASE_URL='https://oixqitkoxwoglqfugorb.supabase.co';
   const SUPABASE_KEY='sb_publishable_g4OxrUXM9WpqLOWGdeV8Vw_6rXwoZFf';
-  const POLL_MS=1800;
+  const POLL_MS=900;
 
   let client=null;
   let activeSectionId=null;
   let pollTimer=null;
   let inFlight=false;
+  let pendingRefresh=false;
 
   function timeAgo(date){
     const ms=Date.now()-new Date(date).getTime();
@@ -76,10 +77,11 @@
   }
 
   async function refreshComments(){
-    if(inFlight||!activeSectionId)return;
+    if(!activeSectionId)return;
     const backdrop=document.getElementById('backdrop');
     if(backdrop?.classList.contains('hidden'))return;
     if(!ensureClient())return;
+    if(inFlight){pendingRefresh=true;return}
     inFlight=true;
     try{
       const{data,error}=await client
@@ -93,6 +95,10 @@
       console.warn('SOLARE guest comments owner refresh:',err?.message||err);
     }finally{
       inFlight=false;
+      if(pendingRefresh){
+        pendingRefresh=false;
+        setTimeout(refreshComments,0);
+      }
     }
   }
 
@@ -103,7 +109,7 @@
     setTimeout(()=>{
       refreshComments();
       schedulePolling();
-    },80);
+    },50);
   }
 
   function selectFromBacklink(item){
@@ -123,6 +129,7 @@
     if(event.target.closest('#modalClose')){
       stopPolling();
       activeSectionId=null;
+      pendingRefresh=false;
     }
   },true);
 
@@ -142,7 +149,7 @@
 
   waitForBackdrop();
   waitForSdk();
-  window.addEventListener('focus',()=>{if(activeSectionId)schedulePolling(80)});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&activeSectionId)schedulePolling(80)});
+  window.addEventListener('focus',()=>{if(activeSectionId)schedulePolling(50)});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&activeSectionId)schedulePolling(50)});
   window.addEventListener('beforeunload',stopPolling);
 })();
