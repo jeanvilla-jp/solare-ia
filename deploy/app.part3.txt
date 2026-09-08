@@ -1,5 +1,4 @@
- renderer. */
-#dashView{position:fixed;inset:0;background:var(--dash);color:var(--dash-text);display:grid;grid-template-columns:260px 1fr}
+--dash);color:var(--dash-text);display:grid;grid-template-columns:260px 1fr}
 .side{height:100%;background:var(--dash-panel);color:#eaf1f7;display:flex;flex-direction:column;border-right:1px solid var(--dash-line);padding:0 8px}
 .sideHead{height:52px;display:flex;align-items:center;gap:9px;padding:0 6px;border-bottom:1px solid var(--dash-line)}.sideTitle{font-size:13px;font-weight:900;letter-spacing:.07em}.side .brandMark{width:24px;height:24px;border-radius:6px}.side .brandMark:before{font-size:12px}
 .sideWorkspace{padding:13px 8px 9px}.sideWorkspace b{display:block;font-size:11px;color:#f4f7fa}.sideWorkspace span{display:block;color:#8ea0af;font-size:9px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -25,4 +24,5 @@
 #connections{position:absolute;top:0;left:0;pointer-events:none;overflow:visible}
 .connection-path{fill:none;stroke:var(--board-accent);stroke-width:2;opacity:.55}
 .connection-end{fill:var(--board-accent)}
-.row.link-source{border-color:var(--board-accent)!importa
+.row.link-source{border-color:var(--board-accent)!important;box-shadow:0 0 0 2px rgba(139,92,246,.22)}
+.tool[data-tool="connect"].active,.tool[data-to

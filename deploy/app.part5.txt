@@ -1,4 +1,5 @@
-alue="#ffffff"></div>
+lor" value="#8b5cf6"></div>
+    <div class="themeRow"><span>Fondo del canvas</span><input id="themeCanvas" type="color" value="#ffffff"></div>
     <div class="themePresets">
       <button data-preset="solare" class="active">SOLARE</button>
       <button data-preset="ocean">Océano</button>
@@ -169,8 +170,4 @@ supabase.auth.onAuthStateChange(async(event,session)=>{
     currentUser=null;boards=[];S=null;showOnly(authView);renderAuthMode('login')
   }
 });
-$('#logout').onclick=async()=>{await supabase.auth.signOut()};
-
-
-/* DASHBOARD */
-async functi
+$('

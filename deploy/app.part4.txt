@@ -1,5 +1,4 @@
-nt;box-shadow:0 0 0 2px rgba(139,92,246,.22)}
-.tool[data-tool="connect"].active,.tool[data-tool="note"].active{color:var(--board-accent)}
+ol="note"].active{color:var(--board-accent)}
 .linkHint{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:26;background:#111827;color:#fff;padding:9px 15px;font-size:11px;font-weight:700;border-radius:20px;box-shadow:var(--shadow-sm)}
 
 .note-card{position:absolute;width:200px;min-height:130px;background:#fef9c3;border:1px solid #eadf8e;box-shadow:0 10px 24px rgba(120,100,10,.14);display:flex;flex-direction:column;padding:8px}
@@ -42,9 +41,11 @@ nt;box-shadow:0 0 0 2px rgba(139,92,246,.22)}
 #authView.authSimple .primaryAuth:hover{background:#0057d9!important}
 #authView.authSimple .authMsg{min-height:18px;margin:11px 0 0;text-align:center;font-size:11px;color:#dc3545}
 #authView.authSimple .authMsg.ok{color:#168153}
-#authView.authSimple .authTabs,#authView.authSimple #googleAuth,#authView.authSimple .orDivider,#authView.authSimple #nameWrap,#authView.authSimple #confirmWrap,#authView.authSimple #loginMeta,#authView.authSimple #authSwitchHint,#authView.authSimple #authLead{display:none!important}
+#authView.authSimple .authTabs,#authView.authSimple #googleAuth,#authView.authSimple .orDivider,#authView.authSimple #confirmWrap,#authView.authSimple #loginMeta,#authView.authSimple #authLead{display:none!important}
+#authView.authSimple #authSwitchHint{margin-top:14px;text-align:center;font-size:11px;color:#7b8796}
+#authView.authSimple #authSwitchHint button{border:0;background:transparent;padding:0 2px;color:#0067ff;font-size:11px;font-weight:800}
+#authView.authSimple #authSwitchHint button:hover{text-decoration:underline}
 @media(max-width:520px){#authView.authSimple{padding:16px;background:#fff}#authView.authSimple .authSimpleWrap{width:100%}#authView.authSimple .authCard{padding:22px 4px;border:0;box-shadow:none}#authView.authSimple h2{font-size:20px}}
-
 </style>
 </head><body>
 
@@ -114,5 +115,4 @@ nt;box-shadow:0 0 0 2px rgba(139,92,246,.22)}
     <div class="themePopHead"><strong>Personalizar proyecto</strong><button id="themeClose" aria-label="Cerrar">×</button></div>
     <div class="themeRow"><span>Color principal</span><input id="themePrimary" type="color" value="#0067ff"></div>
     <div class="themeRow"><span>Color secundario</span><input id="themeSecondary" type="color" value="#3b82f6"></div>
-    <div class="themeRow"><span>Acento</span><input id="themeAccent" type="color" value="#8b5cf6"></div>
-    <div class="themeRow"><span>Fondo del canvas</span><input id="themeCanvas" type="color" v
+    <div class="themeRow"><span>Acento</span><input id="themeAccent" type="co
