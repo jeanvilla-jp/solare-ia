@@ -6,6 +6,22 @@ let sdkLoading=false;
 let sdkReady=false;
 const waitingScripts=[];
 
+// SOLARE only needs one auth client in this page. Some Chromium sessions can
+// leave the Web Locks based auth lock waiting indefinitely after repeated
+// reloads/deploys. Supabase supports a custom lock implementation; running the
+// critical section directly avoids that browser-level stall while the shared
+// client below still guarantees a single in-page GoTrue client.
+const solareAuthLock=async function(_name,_acquireTimeout,fn){
+  return await fn();
+};
+
+function withTimeout(promise,ms,message){
+  return Promise.race([
+    promise,
+    new Promise((_,reject)=>setTimeout(()=>reject(new Error(message)),ms))
+  ]);
+}
+
 function makeAuthCallbacksNonBlocking(client){
   if(!client?.auth||client.__solareAuthClean)return client;
 
@@ -13,8 +29,8 @@ function makeAuthCallbacksNonBlocking(client){
   client.auth.onAuthStateChange=function(callback){
     if(typeof callback!=='function')return originalOnAuthStateChange(callback);
     return originalOnAuthStateChange(function(event,session){
-      // Supabase recommends avoiding awaited database work inside the auth callback.
-      // Run SOLARE's callback after the auth event completes so sign-in cannot deadlock.
+      // Never await database work while GoTrue is still processing an auth
+      // event. SOLARE hydrates the dashboard on the next task instead.
       setTimeout(()=>{
         try{
           const result=callback(event,session);
@@ -27,6 +43,19 @@ function makeAuthCallbacksNonBlocking(client){
       },0);
     });
   };
+
+  // Do not leave the UI on "Procesando…" forever if the auth request itself
+  // fails to settle. This does not change successful Supabase sessions.
+  const originalSignIn=client.auth.signInWithPassword?.bind(client.auth);
+  if(originalSignIn){
+    client.auth.signInWithPassword=function(credentials){
+      return withTimeout(
+        originalSignIn(credentials),
+        12000,
+        'El acceso tardó demasiado. Intenta nuevamente.'
+      );
+    };
+  }
 
   try{Object.defineProperty(client,'__solareAuthClean',{value:true})}
   catch(_error){client.__solareAuthClean=true}
@@ -44,7 +73,18 @@ function installSharedClient(){
     const cacheKey=`${url}::${key}`;
     if(clients.has(cacheKey))return clients.get(cacheKey);
 
-    const client=makeAuthCallbacksNonBlocking(originalCreateClient(url,key,options));
+    const opts=options&&typeof options==='object'?options:{};
+    const authOptions=opts.auth&&typeof opts.auth==='object'?opts.auth:{};
+    const client=makeAuthCallbacksNonBlocking(originalCreateClient(url,key,{
+      ...opts,
+      auth:{
+        ...authOptions,
+        persistSession:true,
+        autoRefreshToken:true,
+        detectSessionInUrl:true,
+        lock:solareAuthLock
+      }
+    }));
     clients.set(cacheKey,client);
     window.__solareSupabaseClient=client;
     return client;
@@ -62,7 +102,7 @@ function installSharedClient(){
   }
 
   window.__solareSharedClientInstalled=true;
-  window.__solareAuthBootstrap='clean-v1';
+  window.__solareAuthBootstrap='clean-v2-netlify';
 }
 
 function finishWaiting(success){
@@ -96,7 +136,7 @@ function patchLegacySdkLoader(){
     }
 
     sdkLoading=true;
-    node.src='/api/supabase-sdk.js?v=2.44.4-clean1';
+    node.src='/api/supabase-sdk.js?v=2.44.4-netlify-auth2';
     const originalLoad=node.onload;
     const originalError=node.onerror;
 
