@@ -14,8 +14,8 @@
     <div class="shareBrand"><span class="shareMark"></span><strong>SOLARE IA</strong></div>
     <div class="shareTitleWrap"><span class="shareCrumb">Sitemap compartido</span><h1 id="shareTitle">Cargando proyecto…</h1></div>
     <div class="shareReviewActions">
-      <span class="readOnlyBadge"><i></i> Solo lectura</span>
-      <button id="commentModeBtn" class="commentModeBtn" type="button" aria-pressed="false"><span>💬</span> Comentar</button>
+      <span id="publicAccessBadge" class="readOnlyBadge"><i></i> Solo lectura</span>
+      <button id="commentModeBtn" class="commentModeBtn" type="button" aria-pressed="false" hidden><span>💬</span> Comentar</button>
     </div>
   </header>
 
@@ -43,7 +43,7 @@
     <div class="shareStateCard">
       <div id="shareStateIcon" class="shareStateIcon loading"><span></span></div>
       <h2 id="shareStateTitle">Abriendo sitemap</h2>
-      <p id="shareStateText">Estamos preparando la vista de solo lectura.</p>
+      <p id="shareStateText">Estamos preparando la vista compartida.</p>
     </div>
   </section>
 
@@ -62,6 +62,6 @@
 
   <script src="./share-auth.js"></script>
   <script src="./share.js"></script>
-  <script src="./phase4-share.js"></script>
+  <script src="./phase4-share.js?v=20260908-sharecenter"></script>
 </body>
 </html>
