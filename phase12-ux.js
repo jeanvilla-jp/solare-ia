@@ -43,6 +43,6 @@ function normalizeBoardToolbar(){
   const people=collab?.querySelector('.phase9PeopleButton');if(people){people.title='Participantes del proyecto';people.setAttribute('aria-label','Participantes del proyecto')}
 }
 
-function boot(){ensureDashboardNav();ensureNet();ensureTouchHint();improveA11y();setViewportVar();networkState();normalizeBoardToolbar();[80,220,520,1100,2200].forEach(ms=>setTimeout(normalizeBoardToolbar,ms));setInterval(()=>{ensureDashboardNav();ensureTouchHint();improveA11y();networkState()},2500)}
+function boot(){ensureDashboardNav();ensureNet();ensureTouchHint();improveA11y();setViewportVar();networkState();normalizeBoardToolbar();[80,220,520,1100,2200].forEach(ms=>setTimeout(normalizeBoardToolbar,ms));setInterval(()=>{ensureDashboardNav();ensureTouchHint();improveA11y();networkState();normalizeBoardToolbar()},1400)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
