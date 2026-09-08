@@ -1,0 +1,25 @@
+name: Export SOLARE for Netlify
+
+on:
+  push:
+    branches: [work/netlify]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package source
+        run: |
+          mkdir -p artifact
+          rsync -a --exclude '.git' --exclude 'artifact' ./ artifact/
+      - name: Upload source artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: solare-netlify-source
+          path: artifact
+          if-no-files-found: error
