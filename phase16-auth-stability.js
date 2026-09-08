@@ -1,9 +1,11 @@
 (function(){
   const AUTH_SCRIPT_RE=/@supabase\/supabase-js/i;
   const SCRIPT_TIMEOUT=10500;
+  const UI_RELEASE_TIMEOUT=2800;
   let failed=false;
   let ready=false;
   let slowTimer=null;
+  let releaseTimer=null;
   let sdkAttempt=0;
 
   function $(id){return document.getElementById(id)}
@@ -36,19 +38,28 @@
         msg.classList.add('phase16-status');
       }
     },900);
+
+    // La restauración de una sesión previa nunca debe bloquear el formulario.
+    releaseTimer=setTimeout(()=>{
+      if(ready||failed) return;
+      if(window.supabase&&typeof window.supabase.createClient==='function') markReady();
+    },UI_RELEASE_TIMEOUT);
   }
 
   function markReady(){
     if(ready) return;
     ready=true;
     clearTimeout(slowTimer);
+    clearTimeout(releaseTimer);
     const btn=$('authSubmit');
     const msg=$('authMsg');
+    const title=$('authTitle');
     if(btn){
       btn.disabled=false;
       btn.classList.remove('phase16-retry');
       if(btn.textContent==='Conectando…') btn.textContent=btn.dataset.phase16Original||'Ingresar';
     }
+    if(title&&title.textContent.trim()==='Iniciar sesión') title.textContent='Bienvenido de vuelta';
     if(msg){
       msg.classList.remove('phase16-status','phase16-error');
       if(msg.textContent==='Preparando el acceso seguro…') msg.textContent='';
@@ -59,6 +70,7 @@
     if(ready||failed) return;
     failed=true;
     clearTimeout(slowTimer);
+    clearTimeout(releaseTimer);
     const btn=$('authSubmit');
     const msg=$('authMsg');
     if(btn){
@@ -67,7 +79,7 @@
       btn.textContent='Reintentar conexión';
     }
     if(msg){
-      msg.textContent='La conexión de acceso tardó demasiado. Reintenta sin cerrar la página.';
+      msg.textContent='No pudimos cargar el acceso seguro. Reintenta sin cerrar la página.';
       msg.classList.remove('phase16-status');
       msg.classList.add('phase16-error');
     }
@@ -111,8 +123,8 @@
     check();
 
     setTimeout(()=>{
-      if(!ready && !failed && !(window.supabase&&typeof window.supabase.createClient==='function')) markFailed();
-    },SCRIPT_TIMEOUT*2+1200);
+      if(!ready&&!failed&&!(window.supabase&&typeof window.supabase.createClient==='function')) markFailed();
+    },SCRIPT_TIMEOUT+800);
   }
 
   function installScriptTimeout(){
@@ -128,7 +140,10 @@
 
       if(window.supabase&&typeof window.supabase.createClient==='function'){
         installSupabaseClientGuard();
-        queueMicrotask(()=>{ if(typeof node.onload==='function') node.onload(new Event('load')); });
+        queueMicrotask(()=>{
+          try{if(typeof node.onload==='function') node.onload(new Event('load'))}
+          finally{markReady()}
+        });
         return node;
       }
 
@@ -145,6 +160,7 @@
         node.onerror=null;
         try{node.remove()}catch(_e){}
         if(typeof originalError==='function') originalError.call(node,new Event('error'));
+        markFailed();
       },SCRIPT_TIMEOUT);
 
       node.onload=function(ev){
@@ -152,13 +168,19 @@
         settled=true;
         clearTimeout(timer);
         installSupabaseClientGuard();
-        if(typeof originalLoad==='function') originalLoad.call(node,ev);
+        try{
+          if(typeof originalLoad==='function') originalLoad.call(node,ev);
+        }finally{
+          // start() ya registró el formulario. getSession puede continuar en segundo plano.
+          markReady();
+        }
       };
       node.onerror=function(ev){
         if(settled) return;
         settled=true;
         clearTimeout(timer);
         if(typeof originalError==='function') originalError.call(node,ev);
+        markFailed();
       };
       return originalAppend(node);
     };
@@ -183,6 +205,8 @@
 
   window.addEventListener('error',function(){
     const auth=$('authView');
-    if(auth&&!auth.classList.contains('hidden')&&!ready) setTimeout(()=>{if(!ready) markFailed()},250);
+    if(auth&&!auth.classList.contains('hidden')&&!ready&&!(window.supabase&&typeof window.supabase.createClient==='function')){
+      setTimeout(()=>{if(!ready) markFailed()},250);
+    }
   });
 })();
