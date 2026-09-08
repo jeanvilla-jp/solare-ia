@@ -75,15 +75,27 @@
 
   function installSupabaseClientGuard(){
     const lib=window.supabase;
-    if(!lib||typeof lib.createClient!=='function'||lib.__solareClientGuard) return;
+    if(!lib||typeof lib.createClient!=='function'||window.__solareSupabaseClientGuard) return;
+
     const originalCreateClient=lib.createClient.bind(lib);
-    lib.createClient=function(url,key,options){
+    const guardedCreateClient=function(url,key,options){
       const opts=options&&typeof options==='object'?options:{};
       const auth=opts.auth&&typeof opts.auth==='object'?opts.auth:{};
       const solareLock=async function(_name,_timeout,fn){return await fn()};
       return originalCreateClient(url,key,{...opts,auth:{...auth,lock:solareLock}});
     };
-    try{Object.defineProperty(lib,'__solareClientGuard',{value:true,configurable:false})}catch(_e){lib.__solareClientGuard=true}
+
+    try{
+      window.supabase=new Proxy(lib,{
+        get(target,prop,receiver){
+          if(prop==='createClient') return guardedCreateClient;
+          return Reflect.get(target,prop,receiver);
+        }
+      });
+    }catch(_e){
+      try{window.supabase={...lib,createClient:guardedCreateClient}}catch(_e2){}
+    }
+    window.__solareSupabaseClientGuard=true;
   }
 
   function watchApp(){
