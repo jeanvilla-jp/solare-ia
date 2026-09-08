@@ -27,6 +27,7 @@ function normalizeBoardToolbar(){
   const actions=$('#boardView .boardTopActions');if(!actions)return;
   const profile=$('#boardAvatar');if(profile)profile.hidden=true;
   const roleBadge=actions.querySelector('.phase9RoleBadge');if(roleBadge)roleBadge.hidden=true;
+  const history=actions.querySelector('.phase11HistoryBtn');if(history)history.hidden=true;
   const collab=actions.querySelector('.phase9CollabWrap');
   const boardBell=actions.querySelector('.phase7Bell');
   const ordered=[
@@ -34,7 +35,6 @@ function normalizeBoardToolbar(){
     collab,
     $('#phase6ExportBtn'),
     $('#phase3ShareBtn'),
-    actions.querySelector('.phase11HistoryBtn'),
     boardBell
   ].filter(Boolean);
   ordered.forEach(el=>actions.appendChild(el));
