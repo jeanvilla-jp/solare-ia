@@ -4,6 +4,26 @@ const AUTH_SCRIPT_RE=/@supabase\/supabase-js/i;
 let sdkLoading=false;
 let sdkLoaded=false;
 
+function makeAuthCallbacksNonBlocking(client){
+  if(!client?.auth||client.__solareNonBlockingAuth)return client;
+  const original=client.auth.onAuthStateChange.bind(client.auth);
+  client.auth.onAuthStateChange=function(callback){
+    if(typeof callback!=='function')return original(callback);
+    return original(function(event,session){
+      setTimeout(()=>{
+        try{
+          const result=callback(event,session);
+          if(result&&typeof result.catch==='function')result.catch(err=>console.error('SOLARE auth callback:',err));
+        }catch(err){
+          console.error('SOLARE auth callback:',err);
+        }
+      },0);
+    });
+  };
+  try{Object.defineProperty(client,'__solareNonBlockingAuth',{value:true})}catch(_e){client.__solareNonBlockingAuth=true}
+  return client;
+}
+
 function installSharedClient(){
   const lib=window.supabase;
   if(!lib||typeof lib.createClient!=='function'||window.__solareSharedClientInstalled)return;
@@ -11,8 +31,8 @@ function installSharedClient(){
   const clients=new Map();
   const createClient=function(url,key,options){
     const cacheKey=`${url}::${key}`;
-    if(clients.has(cacheKey))return clients.get(cacheKey);
-    const client=original(url,key,options);
+    if(clients.has(cacheKey))return makeAuthCallbacksNonBlocking(clients.get(cacheKey));
+    const client=makeAuthCallbacksNonBlocking(original(url,key,options));
     clients.set(cacheKey,client);
     window.__solareSupabaseClient=client;
     return client;
@@ -50,7 +70,7 @@ function patchSupabaseLoader(){
       return node;
     }
     sdkLoading=true;
-    node.src='/api/supabase-sdk.js?v=2.44.4-clean';
+    node.src='/api/supabase-sdk.js?v=2.44.4-clean2';
     const originalLoad=node.onload;
     const originalError=node.onerror;
     node.onload=function(ev){
@@ -61,7 +81,8 @@ function patchSupabaseLoader(){
     };
     node.onerror=function(ev){
       sdkLoading=false;
-      document.getElementById('authMsg').textContent='No pudimos cargar el acceso. Recarga la página.';
+      const msg=document.getElementById('authMsg');
+      if(msg)msg.textContent='No pudimos cargar el acceso. Recarga la página.';
       originalError?.call(node,ev);
     };
     return append(node);
@@ -71,7 +92,7 @@ function patchSupabaseLoader(){
 function loadDirectLogin(){
   if(document.querySelector('script[data-solare-direct-auth]'))return;
   const script=document.createElement('script');
-  script.src='./auth-direct.js?v=20260908b';
+  script.src='./auth-direct.js?v=20260908c';
   script.async=false;
   script.dataset.solareDirectAuth='1';
   document.head.appendChild(script);
