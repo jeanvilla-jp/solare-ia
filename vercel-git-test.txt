@@ -1,3 +1,0 @@
-SOLARE IA — prueba de integración GitHub → Vercel
-Fecha: 2026-09-08
-Este archivo no afecta la aplicación y puede eliminarse después de validar el despliegue automático.
