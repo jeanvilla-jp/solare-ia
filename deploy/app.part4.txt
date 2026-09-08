@@ -1,4 +1,4 @@
-line-height:1.5;color:#4a4110;font-family:inherit;padding:4px}
+lor:#4a4110;font-family:inherit;padding:4px}
 .note-card textarea::placeholder{color:#b7ac5c}
 .note-delete{align-self:flex-end;width:20px;height:20px;border:0;background:transparent;color:#8a7f2e;font-size:15px;line-height:1;cursor:pointer}
 .note-delete:hover{color:#4a4110}
@@ -126,4 +126,5 @@ line-height:1.5;color:#4a4110;font-family:inherit;padding:4px}
   </div>
   <div id="backdrop" class="backdrop hidden">
     <section class="modal">
-      <div class="moda
+      <div class="modalMain">
+        <div cla
