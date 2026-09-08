@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="referrer" content="no-referrer">
+  <title>SOLARE IA · Vista compartida</title>
+  <link rel="stylesheet" href="./share.css">
+  <link rel="stylesheet" href="./share-fidelity.css?v=20260908a">
+  <link rel="stylesheet" href="./phase4-comments.css">
+</head>
+<body>
+  <header class="shareTop">
+    <div class="shareBrand"><span class="shareMark"></span><strong>SOLARE IA</strong></div>
+    <div class="shareTitleWrap"><span class="shareCrumb">Sitemap compartido</span><h1 id="shareTitle">Cargando proyecto…</h1></div>
+    <div class="shareReviewActions">
+      <span id="publicAccessBadge" class="readOnlyBadge"><i></i> Solo lectura</span>
+      <button id="commentModeBtn" class="commentModeBtn" type="button" aria-pressed="false" hidden><span>💬</span> Comentar</button>
+    </div>
+  </header>
+  <div id="commentModeHint" class="commentModeHint hidden" role="status"><span class="commentModeHintIcon">💬</span><div><strong>Modo comentario</strong><span>Selecciona una sección para dejar tu comentario.</span></div><button id="commentModeClose" type="button" aria-label="Salir del modo comentario">×</button></div>
+  <main id="shareWork" class="shareWork" aria-label="Sitemap compartido"><div id="shareView" class="shareView"><svg id="shareConnections" class="shareConnections" width="8000" height="6000" aria-hidden="true"></svg><div id="shareBoard" class="shareBoard"></div></div></main>
+  <div class="shareZoom" aria-label="Controles de zoom"><button id="shareZoomOut" type="button" title="Alejar">−</button><span id="shareZoomText">100%</span><button id="shareZoomIn" type="button" title="Acercar">＋</button><button id="shareFit" class="shareFit" type="button" title="Ajustar todo">Ajustar</button></div>
+  <section id="shareState" class="shareState"><div class="shareStateCard"><div id="shareStateIcon" class="shareStateIcon loading"><span></span></div><h2 id="shareStateTitle">Abriendo sitemap</h2><p id="shareStateText">Estamos preparando la vista compartida.</p></div></section>
+  <div id="shareModalBackdrop" class="shareModalBackdrop hidden"><article class="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle"><header class="shareModalHead"><div><span>Detalle de sección</span><h2 id="shareModalTitle"></h2></div><button id="shareModalClose" type="button" aria-label="Cerrar">×</button></header><div class="shareModalBody"><div id="shareModalDesc" class="shareModalDesc"></div><div id="shareModalMeta" class="shareModalMeta"></div></div></article></div>
+  <script src="./share-auth.js"></script><script src="./share.js"></script><script src="./share-fidelity.js?v=20260908a"></script><script src="./phase4-share.js?v=20260908-sharecenter"></script>
+</body>
+</html>
