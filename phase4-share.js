@@ -3,11 +3,13 @@
 
   const SUPABASE_URL='https://oixqitkoxwoglqfugorb.supabase.co';
   const SUPABASE_KEY='sb_publishable_g4OxrUXM9WpqLOWGdeV8Vw_6rXwoZFf';
-  const POLL_MS=1800;
+  const POLL_MS=900;
 
   let activeSectionId=null;
   let pollTimer=null;
   let inFlight=false;
+  let pendingRefresh=false;
+  let commentMode=false;
 
   const $=q=>document.querySelector(q);
 
@@ -49,6 +51,30 @@
       throw new Error(message);
     }
     return data;
+  }
+
+  function setCommentMode(enabled){
+    commentMode=!!enabled;
+    document.body.classList.toggle('phase4-comment-mode',commentMode);
+    const btn=$('#commentModeBtn');
+    const hint=$('#commentModeHint');
+    if(btn){
+      btn.classList.toggle('active',commentMode);
+      btn.setAttribute('aria-pressed',commentMode?'true':'false');
+    }
+    if(hint)hint.classList.toggle('hidden',!commentMode);
+  }
+
+  function focusCommentForm(){
+    const root=ensureUi();
+    if(!root)return;
+    setTimeout(()=>{
+      root.scrollIntoView({behavior:'smooth',block:'start'});
+      const name=$('#phase4GuestName');
+      const textarea=$('#phase4GuestBody');
+      if(name&&!name.value.trim())name.focus({preventScroll:true});
+      else textarea?.focus({preventScroll:true});
+    },120);
   }
 
   function ensureUi(){
@@ -125,8 +151,9 @@
 
   async function loadComments(){
     const token=shareToken();
-    if(!token||!activeSectionId||inFlight)return;
+    if(!token||!activeSectionId)return;
     if($('#shareModalBackdrop')?.classList.contains('hidden'))return;
+    if(inFlight){pendingRefresh=true;return}
     inFlight=true;
     try{
       let data=await rpc('get_public_guest_comments',{p_token:token,p_section_id:activeSectionId});
@@ -137,7 +164,16 @@
       if(msg&&!msg.textContent)msg.textContent='No pudimos actualizar los comentarios.';
     }finally{
       inFlight=false;
+      if(pendingRefresh){
+        pendingRefresh=false;
+        setTimeout(loadComments,0);
+      }
     }
+  }
+
+  function refreshNow(){
+    if(inFlight){pendingRefresh=true;return Promise.resolve()}
+    return loadComments();
   }
 
   function stopPolling(){
@@ -185,8 +221,8 @@
       $('#phase4GuestCount').textContent='0 / 2000';
       msg.className='phase4GuestMsg is-ok';
       msg.textContent='Comentario enviado.';
-      await loadComments();
-      schedulePolling();
+      await refreshNow();
+      schedulePolling(450);
       setTimeout(()=>{if(msg.textContent==='Comentario enviado.')msg.textContent=''},2200);
     }catch(err){
       msg.textContent=err.message||'No pudimos enviar el comentario.';
@@ -203,26 +239,46 @@
     const msg=$('#phase4GuestMsg');
     if(msg)msg.textContent='';
     requestAnimationFrame(()=>{
-      loadComments();
+      refreshNow();
       schedulePolling();
     });
   }
 
   document.addEventListener('click',event=>{
     const row=event.target.closest('.shareRow[data-sid]');
-    if(row)selectSection(row.dataset.sid);
+    if(row){
+      selectSection(row.dataset.sid);
+      if(commentMode)setTimeout(focusCommentForm,140);
+    }
   },true);
+
+  const modeBtn=$('#commentModeBtn');
+  const modeClose=$('#commentModeClose');
+  if(modeBtn)modeBtn.addEventListener('click',()=>setCommentMode(!commentMode));
+  if(modeClose)modeClose.addEventListener('click',()=>setCommentMode(false));
 
   const backdrop=$('#shareModalBackdrop');
   if(backdrop){
     new MutationObserver(()=>{
       if(backdrop.classList.contains('hidden'))stopPolling();
-      else if(activeSectionId){ensureUi();loadComments();schedulePolling()}
+      else if(activeSectionId){
+        ensureUi();
+        refreshNow();
+        schedulePolling();
+        if(commentMode)focusCommentForm();
+      }
     }).observe(backdrop,{attributes:true,attributeFilter:['class']});
   }
 
   window.addEventListener('focus',()=>{if(activeSectionId)schedulePolling(80)});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&activeSectionId)schedulePolling(80)});
-  window.addEventListener('hashchange',()=>{activeSectionId=null;stopPolling();const host=$('#phase4GuestComments');if(host)host.innerHTML='<div class="phase4GuestEmpty">Selecciona una sección para comentar.</div>'});
+  window.addEventListener('hashchange',()=>{
+    activeSectionId=null;
+    stopPolling();
+    pendingRefresh=false;
+    setCommentMode(false);
+    const host=$('#phase4GuestComments');
+    if(host)host.innerHTML='<div class="phase4GuestEmpty">Selecciona una sección para comentar.</div>';
+  });
   window.addEventListener('beforeunload',stopPolling);
 })();
