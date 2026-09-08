@@ -6,10 +6,12 @@ on:
     paths:
       - 'index.html'
       - 'app.js'
-      - 'auth-direct.js'
       - 'phase16-auth-stability.js'
       - 'phase4-owner.js'
       - 'phase8-account-stable.js'
+      - 'api/supabase-sdk.js'
+      - 'package.json'
+      - 'vercel.json'
       - '.github/workflows/build-production.yml'
   workflow_dispatch:
 
@@ -25,20 +27,22 @@ jobs:
         shell: bash
         run: |
           node --check app.js
-          node --check auth-direct.js
           node --check phase16-auth-stability.js
           node --check phase4-owner.js
           node --check phase8-account-stable.js
-      - name: Validate auth wiring
+          node --check api/supabase-sdk.js
+      - name: Validate clean auth wiring
         shell: bash
         run: |
-          grep -q 'phase16-auth-stability.js?v=20260908-final' index.html
-          grep -q 'auth-direct.js?v=20260908f' phase16-auth-stability.js
-          grep -q 'location.replace' auth-direct.js
-          grep -q 'AbortController' auth-direct.js
-          grep -q 'sb-oixqitkoxwoglqfugorb-auth-token' auth-direct.js
-          grep -q 'sb-oixqitkoxwoglqfugorb-auth-token' phase16-auth-stability.js
-          ! grep -q 'setSession(' auth-direct.js
+          grep -q 'phase16-auth-stability.js' index.html
+          grep -q '/api/supabase-sdk.js' phase16-auth-stability.js
+          grep -q '__solareSharedClientInstalled' phase16-auth-stability.js
+          grep -q 'onAuthStateChange' phase16-auth-stability.js
+          ! grep -q 'auth-direct.js' phase16-auth-stability.js
+          ! grep -q 'localStorage' phase16-auth-stability.js
+          ! grep -q 'setSession(' phase16-auth-stability.js
+          ! grep -q 'maintenance.html' vercel.json
+          grep -q '"@supabase/supabase-js": "2.44.4"' package.json
       - name: Validate SOLARE shell
         shell: bash
         run: |
