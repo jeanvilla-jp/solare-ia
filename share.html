@@ -13,8 +13,17 @@
   <header class="shareTop">
     <div class="shareBrand"><span class="shareMark"></span><strong>SOLARE IA</strong></div>
     <div class="shareTitleWrap"><span class="shareCrumb">Sitemap compartido</span><h1 id="shareTitle">Cargando proyecto…</h1></div>
-    <span class="readOnlyBadge"><i></i> Solo lectura</span>
+    <div class="shareReviewActions">
+      <span class="readOnlyBadge"><i></i> Solo lectura</span>
+      <button id="commentModeBtn" class="commentModeBtn" type="button" aria-pressed="false"><span>💬</span> Comentar</button>
+    </div>
   </header>
+
+  <div id="commentModeHint" class="commentModeHint hidden" role="status">
+    <span class="commentModeHintIcon">💬</span>
+    <div><strong>Modo comentario</strong><span>Selecciona una sección para dejar tu comentario.</span></div>
+    <button id="commentModeClose" type="button" aria-label="Salir del modo comentario">×</button>
+  </div>
 
   <main id="shareWork" class="shareWork" aria-label="Sitemap compartido">
     <div id="shareView" class="shareView">
