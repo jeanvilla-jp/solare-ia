@@ -1,0 +1,19 @@
+#boardView.phase15SmartReady #connections .connection-path,
+#boardView.phase15SmartReady #connections .connection-end{opacity:0!important;pointer-events:none!important}
+.phase15SmartConnections{position:absolute;left:0;top:0;width:8000px;height:6000px;overflow:visible;z-index:1;pointer-events:none}
+.phase15ConnectorGroup{pointer-events:none}
+.phase15ConnectorPath{fill:none;stroke:var(--board-primary,#0067ff);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.72;vector-effect:non-scaling-stroke;transition:opacity .12s,stroke-width .12s}
+.phase15ConnectorHit{fill:none;stroke:transparent;stroke-width:18;pointer-events:stroke;cursor:pointer;vector-effect:non-scaling-stroke}
+.phase15ConnectorGroup:hover .phase15ConnectorPath,.phase15ConnectorGroup.is-selected .phase15ConnectorPath{opacity:1;stroke-width:2.6}
+.phase15ConnectorGroup.can-edit .phase15ConnectorHit{cursor:move}
+.phase15ConnectorHandle,.phase15SegmentHandle,.phase15ConnectorElbow{fill:#fff;stroke:var(--board-primary,#0067ff);vector-effect:non-scaling-stroke;pointer-events:all;filter:drop-shadow(0 2px 5px rgba(15,23,42,.18))}
+.phase15ConnectorHandle{stroke-width:2}
+.phase15ConnectorHandle.axis-h{cursor:ew-resize}.phase15ConnectorHandle.axis-v{cursor:ns-resize}
+.phase15SegmentHandle{stroke-width:1.8}
+.phase15SegmentHandle.vertical{cursor:ew-resize}.phase15SegmentHandle.horizontal{cursor:ns-resize}
+.phase15ConnectorElbow{stroke-width:1.7;opacity:.96}
+.phase15ConnectorElbow.axis-h{cursor:ew-resize}.phase15ConnectorElbow.axis-v{cursor:ns-resize}.phase15ConnectorElbow.free{cursor:move}
+.phase15ConnectorGroup.is-selected .phase15ConnectorPath{filter:drop-shadow(0 1px 2px rgba(0,103,255,.14))}
+.phase15ConnectorHint{position:fixed;z-index:44;padding:7px 10px;border:1px solid #dfe5ec;background:#fff;color:#556171;font-size:10px;font-weight:750;box-shadow:0 8px 22px rgba(17,24,39,.10);pointer-events:none;transform:translate(-50%,-100%);white-space:nowrap}
+.phase15ConnectorHint.hidden{display:none!important}
+@media(max-width:700px){.phase15ConnectorHit{stroke-width:24}.phase15ConnectorHandle{width:16px;height:16px}.phase15SegmentHandle{stroke-width:2.2}.phase15ConnectorElbow{r:5.5px}.phase15ConnectorHint{font-size:11px;max-width:calc(100vw - 24px);white-space:normal;text-align:center}}
