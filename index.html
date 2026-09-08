@@ -10,8 +10,8 @@
 <link rel="stylesheet" href="./phase8-account.css">
 <link rel="stylesheet" href="./phase9-collaboration.css">
 <link rel="stylesheet" href="./phase10-comments.css">
-<link rel="stylesheet" href="./phase11-history.css">
-<link rel="stylesheet" href="./phase12-ux.css">
+<link rel="stylesheet" href="./phase11-history.css?v=20260908c">
+<link rel="stylesheet" href="./phase12-ux.css?v=20260908c">
 </head><body>
 
 <section id="authView" class="authSimple">
@@ -61,7 +61,7 @@
     <div class="boardBrand"><span class="brandMark"></span><span class="boardCrumb">Privado /</span></div>
     <input id="boardName" class="boardName" />
     <span id="syncState" class="sync">Guardado</span>
-    <div class="boardTopActions"><button id="undo" class="topIcon" title="Deshacer (Ctrl+Z)">↶</button><button id="redo" class="topIcon" title="Rehacer (Ctrl+Shift+Z)">↷</button><button id="themeBtn" class="topIcon" title="Personalizar colores">◐</button><button id="newPage" class="newPage">＋ Nueva ventana</button><div id="boardAvatar" class="boardAvatar">U</div></div>
+    <div class="boardTopActions"><button id="themeBtn" class="topIcon" title="Personalizar colores">◐</button><button id="newPage" class="newPage">＋ Nueva ventana</button><div id="boardAvatar" class="boardAvatar">U</div></div>
   </header>
   <aside class="tools">
     <button class="tool active" data-tool="select" title="Seleccionar (V)"><b>⌁</b>Seleccionar</button>
@@ -109,6 +109,8 @@
     </section>
   </div>
 </section>
+<button id="undo" class="hidden" type="button" tabindex="-1" aria-hidden="true"></button>
+<button id="redo" class="hidden" type="button" tabindex="-1" aria-hidden="true"></button>
 <div id="toast" class="toast hidden"></div>
 
 <script src="./phase3-owner.js"></script>
@@ -116,11 +118,21 @@
 <script src="./phase5-team-dashboard.js"></script>
 <script src="./phase9-collaboration.js"></script>
 <script src="./phase10-comments.js"></script>
-<script src="./phase11-history.js"></script>
+<script src="./phase11-history.js?v=20260908c"></script>
 <script src="./app.js"></script>
 <script src="./phase4-owner.js"></script>
 <script src="./phase6-export.js"></script>
 <script src="./phase7-notifications.js"></script>
 <script src="./phase8-account-stable.js"></script>
-<script src="./phase12-ux.js"></script>
+<script src="./phase12-ux.js?v=20260908c"></script>
+<script>
+document.addEventListener('keydown',function(e){
+  const board=document.getElementById('boardView');
+  if(!board||board.classList.contains('hidden'))return;
+  const typing=['INPUT','TEXTAREA'].includes(e.target?.tagName)||e.target?.isContentEditable;
+  if(typing||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='z')return;
+  e.preventDefault();e.stopImmediatePropagation();
+  document.getElementById(e.shiftKey?'redo':'undo')?.click();
+},true);
+</script>
 </body></html>
