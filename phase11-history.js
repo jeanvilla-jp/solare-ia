@@ -30,3 +30,29 @@ async function trashAction(fn,id,permanent){if(permanent&&!confirm('Esta acción
 function boot(){ensureTrashEntry()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+
+/* Preview bootstrap guard: do not let the external Supabase SDK keep the page loading forever. */
+(function(){
+'use strict';
+const head=document.head;
+if(!head||head.__solareSdkGuard)return;
+head.__solareSdkGuard=true;
+const append=head.appendChild.bind(head);
+head.appendChild=function(node){
+  if(node instanceof HTMLScriptElement&&/@supabase\/supabase-js@2/.test(node.src||'')){
+    const onload=node.onload,onerror=node.onerror;
+    let settled=false,timer=null;
+    const finish=(ok,event)=>{
+      if(settled)return;
+      settled=true;
+      if(timer)clearTimeout(timer);
+      if(ok){if(typeof onload==='function')onload.call(node,event)}
+      else{try{node.remove()}catch{}if(typeof onerror==='function')onerror.call(node,event||new Event('error'))}
+    };
+    node.onload=e=>finish(true,e);
+    node.onerror=e=>finish(false,e);
+    timer=setTimeout(()=>finish(false,new Event('error')),3500);
+  }
+  return append(node);
+};
+})();
