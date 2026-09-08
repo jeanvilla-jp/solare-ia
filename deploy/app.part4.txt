@@ -1,5 +1,4 @@
-:14px}
-.themePopHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:12px;color:#182434}
+ad{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:12px;color:#182434}
 .themePopHead button{border:0;background:transparent;font-size:16px;color:#8a919c;cursor:pointer}
 .themeRow{display:flex;align-items:center;justify-content:space-between;margin:9px 0;font-size:11px;color:#4b5563}
 .themeRow input[type=color]{width:34px;height:26px;border:1px solid #e3e8ee;border-radius:6px;padding:0;background:none}
@@ -44,7 +43,7 @@
 <link rel="stylesheet" href="./phase5-team-dashboard.css">
 <link rel="stylesheet" href="./phase8-account.css">
 <link rel="stylesheet" href="./phase9-collaboration.css?v=20260908-boardresolve1">
-<link rel="stylesheet" href="./phase10-comments.css">
+<link rel="stylesheet" href="./phase10-comments.css?v=20260908-commentsync1">
 <link rel="stylesheet" href="./phase11-history.css?v=20260908c">
 <link rel="stylesheet" href="./phase12-ux.css?v=20260908c">
 </head><body>
