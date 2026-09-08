@@ -137,7 +137,7 @@ function patchSupabaseLoader(){
 function loadDirectLogin(){
   if(document.querySelector('script[data-solare-direct-auth]'))return;
   const script=document.createElement('script');
-  script.src='./auth-direct.js?v=20260908e';
+  script.src='./auth-direct.js?v=20260908f';
   script.async=false;
   script.dataset.solareDirectAuth='1';
   document.head.appendChild(script);
