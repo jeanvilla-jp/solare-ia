@@ -1,7 +1,4 @@
-:15px;line-height:1;cursor:pointer}
-.note-delete:hover{color:#4a4110}
-
-.themePopover{position:fixed;z-index:46;top:64px;right:16px;width:250px;background:#fff;border:1px solid #e3e8ee;border-radius:11px;box-shadow:0 18px 45px rgba(17,24,39,.17);padding:14px}
+ox-shadow:0 18px 45px rgba(17,24,39,.17);padding:14px}
 .themePopHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:12px;color:#182434}
 .themePopHead button{border:0;background:transparent;font-size:16px;color:#8a919c;cursor:pointer}
 .themeRow{display:flex;align-items:center;justify-content:space-between;margin:9px 0;font-size:11px;color:#4b5563}
@@ -48,8 +45,8 @@
 <link rel="stylesheet" href="./phase8-account.css">
 <link rel="stylesheet" href="./phase9-collaboration.css">
 <link rel="stylesheet" href="./phase10-comments.css">
-<link rel="stylesheet" href="./phase11-history.css">
-<link rel="stylesheet" href="./phase12-ux.css">
+<link rel="stylesheet" href="./phase11-history.css?v=20260908c">
+<link rel="stylesheet" href="./phase12-ux.css?v=20260908c">
 </head><body>
 
 <section id="authView" class="authSimple">
@@ -99,7 +96,7 @@
     <div class="boardBrand"><span class="brandMark"></span><span class="boardCrumb">Privado /</span></div>
     <input id="boardName" class="boardName" />
     <span id="syncState" class="sync">Guardado</span>
-    <div class="boardTopActions"><button id="undo" class="topIcon" title="Deshacer (Ctrl+Z)">↶</button><button id="redo" class="topIcon" title="Rehacer (Ctrl+Shift+Z)">↷</button><button id="themeBtn" class="topIcon" title="Personalizar colores">◐</button><button id="newPage" class="newPage">＋ Nueva ventana</button><div id="boardAvatar" class="boardAvatar">U</div></div>
+    <div class="boardTopActions"><button id="themeBtn" class="topIcon" title="Personalizar colores">◐</button><button id="newPage" class="newPage">＋ Nueva ventana</button><div id="boardAvatar" class="boardAvatar">U</div></div>
   </header>
   <aside class="tools">
     <button class="tool active" data-tool="select" title="Seleccionar (V)"><b>⌁</b>Seleccionar</button>
@@ -130,4 +127,6 @@
   <div id="backdrop" class="backdrop hidden">
     <section class="modal">
       <div class="modalMain">
-        <div class="mto
+        <div class="mtop"><input id="mtitle" class="mtitle" /><button id="modalClose" class="closeModal" aria-label="Cerrar">×</button></div>
+        <div class="editbar"><button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button><button data-cmd="insertUnorderedList">•≡</button><button data-cmd="insertOrderedList">1≡</button></div>
+        <div id="desc" class="desc" contenteditable="tru
