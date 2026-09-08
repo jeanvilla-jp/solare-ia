@@ -20,17 +20,20 @@ function human(message=''){
   return message||'No pudimos iniciar sesión.';
 }
 
-function waitForDashboard(timeout=2600){
-  return new Promise(resolve=>{
-    const start=Date.now();
-    const tick=()=>{
-      const dash=document.getElementById('dashView');
-      if(dash&&!dash.classList.contains('hidden'))return resolve(true);
-      if(Date.now()-start>=timeout)return resolve(false);
-      setTimeout(tick,80);
-    };
-    tick();
-  });
+function storeSession(data){
+  const session={
+    access_token:data.access_token,
+    refresh_token:data.refresh_token,
+    token_type:data.token_type||'bearer',
+    expires_in:Number(data.expires_in)||3600,
+    expires_at:Number(data.expires_at)||Math.floor(Date.now()/1000)+(Number(data.expires_in)||3600),
+    user:data.user
+  };
+  localStorage.setItem(STORAGE,JSON.stringify(session));
+  const verify=JSON.parse(localStorage.getItem(STORAGE)||'null');
+  if(!verify?.access_token||!verify?.refresh_token||verify?.user?.id!==data.user.id){
+    throw new Error('No pudimos guardar la sesión en este navegador.');
+  }
 }
 
 async function login(){
@@ -40,36 +43,35 @@ async function login(){
   const btn=document.getElementById('authSubmit');
   const msg=document.getElementById('authMsg');
   if(!email||!password){if(msg)msg.textContent='Completa tu correo y contraseña.';return}
+
   busy=true;
   if(btn){btn.disabled=true;btn.textContent='Ingresando…'}
   if(msg){msg.textContent='Validando acceso…';msg.classList.remove('ok')}
+
   try{
-    const response=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`,{
-      method:'POST',
-      headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:`Bearer ${SUPABASE_KEY}`},
-      body:JSON.stringify({email,password}),
-      cache:'no-store'
-    });
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),10000);
+    let response;
+    try{
+      response=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`,{
+        method:'POST',
+        headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:`Bearer ${SUPABASE_KEY}`},
+        body:JSON.stringify({email,password}),
+        cache:'no-store',
+        signal:controller.signal
+      });
+    }finally{clearTimeout(timer)}
+
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data?.error_description||data?.msg||data?.message||`Error ${response.status}`);
-    if(!data?.access_token||!data?.refresh_token||!data?.user)throw new Error('La sesión recibida no es válida.');
+    if(!data?.access_token||!data?.refresh_token||!data?.user?.id)throw new Error('La sesión recibida no es válida.');
 
-    const client=window.__solareSupabaseClient;
-    if(client?.auth?.setSession){
-      if(msg)msg.textContent='Acceso correcto. Abriendo SOLARE…';
-      const{error}=await client.auth.setSession({access_token:data.access_token,refresh_token:data.refresh_token});
-      if(error)throw error;
-      const opened=await waitForDashboard();
-      if(opened)return;
-    }else{
-      const session={...data,expires_at:data.expires_at||Math.floor(Date.now()/1000)+(Number(data.expires_in)||3600)};
-      localStorage.setItem(STORAGE,JSON.stringify(session));
-    }
+    storeSession(data);
+    if(msg){msg.textContent='Acceso correcto. Abriendo SOLARE…';msg.classList.add('ok')}
 
-    if(msg){msg.textContent='Acceso correcto. Cargando proyectos…';msg.classList.add('ok')}
-    location.replace(`${location.origin}/?solare_session=${Date.now()}`);
+    location.replace(`${location.origin}/?auth=${Date.now()}`);
   }catch(error){
-    if(msg){msg.textContent=human(error?.message);msg.classList.remove('ok')}
+    if(msg){msg.textContent=error?.name==='AbortError'?'La conexión tardó demasiado. Intenta nuevamente.':human(error?.message);msg.classList.remove('ok')}
     if(btn){btn.disabled=false;btn.textContent='Ingresar'}
     busy=false;
   }
