@@ -37,6 +37,11 @@ function normalizeBoardToolbar(){
   const people=collab?.querySelector('.phase9PeopleButton');if(people){people.title='Participantes del proyecto';people.setAttribute('aria-label','Participantes del proyecto')}
 }
 
-function boot(){ensureDashboardNav();ensureNet();ensureTouchHint();improveA11y();setViewportVar();networkState();normalizeBoardToolbar();[80,220,520,1100,2200].forEach(ms=>setTimeout(normalizeBoardToolbar,ms));setInterval(()=>{ensureDashboardNav();ensureTouchHint();networkState()},5000)}
+function ensureImageResizeAssets(){
+  if(!document.querySelector('link[data-solare-image-resize]')){const l=document.createElement('link');l.rel='stylesheet';l.href='./phase13-image-resize.css?v=20260908a';l.dataset.solareImageResize='1';document.head.appendChild(l)}
+  if(!document.querySelector('script[data-solare-image-resize]')){const s=document.createElement('script');s.src='./phase13-image-resize.js?v=20260908a';s.defer=true;s.dataset.solareImageResize='1';document.head.appendChild(s)}
+}
+
+function boot(){ensureDashboardNav();ensureNet();ensureTouchHint();improveA11y();setViewportVar();networkState();normalizeBoardToolbar();ensureImageResizeAssets();[80,220,520,1100,2200].forEach(ms=>setTimeout(normalizeBoardToolbar,ms));setInterval(()=>{ensureDashboardNav();ensureTouchHint();networkState()},5000)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
