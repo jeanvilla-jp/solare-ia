@@ -1,5 +1,4 @@
-e"></div>
-        <div class="block"><div class="bh">↩ Backlinks <span id="backlinkCount" class="bcount">0</span></div><div id="backlinks" class="backlinks"><div class="empty">Las conexiones de esta sección aparecerán aquí.</div></div></div>
+     <div class="block"><div class="bh">↩ Backlinks <span id="backlinkCount" class="bcount">0</span></div><div id="backlinks" class="backlinks"><div class="empty">Las conexiones de esta sección aparecerán aquí.</div></div></div>
         <div class="block"><div class="bh">▢ Discusión</div><div class="commentBox"><input id="comment" placeholder="Escribe un comentario…" /><button id="send">Enviar</button></div><div id="comments" class="comments"></div></div>
       </div>
       <aside class="modalSide">
@@ -17,7 +16,7 @@ e"></div>
 <button id="redo" class="hidden" type="button" tabindex="-1" aria-hidden="true"></button>
 <div id="toast" class="toast hidden"></div>
 
-<script src="./phase3-owner.js"></script>
+<script src="./phase3-owner.js?v=20260908-sharecenter"></script>
 <script src="./phase5-teams.js"></script>
 <script src="./phase5-team-dashboard.js"></script>
 <script src="./phase9-collaboration.js"></script>
@@ -189,4 +188,4 @@ supabase.auth.onAuthStateChange(async(event,session)=>{
     return;
   }
   if((event==='SIGNED_IN'||event==='TOKEN_REFRESHED')&&session?.user){
-    // SIGNED_IN can fire again on refresh; only hydrate when auth/dashbo
+    // SIGNED_IN can fire again on refresh; only hydrate when auth/dashb
