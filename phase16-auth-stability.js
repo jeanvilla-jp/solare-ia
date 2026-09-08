@@ -39,7 +39,6 @@
       }
     },900);
 
-    // La restauración de una sesión previa nunca debe bloquear el formulario.
     releaseTimer=setTimeout(()=>{
       if(ready||failed) return;
       if(window.supabase&&typeof window.supabase.createClient==='function') markReady();
@@ -90,11 +89,21 @@
     if(!lib||typeof lib.createClient!=='function'||window.__solareSupabaseClientGuard) return;
 
     const originalCreateClient=lib.createClient.bind(lib);
+    const clients=window.__solareSupabaseClients instanceof Map?window.__solareSupabaseClients:new Map();
+    window.__solareSupabaseClients=clients;
+
     const guardedCreateClient=function(url,key,options){
+      const cacheKey=`${url}::${key}`;
+      if(clients.has(cacheKey)) return clients.get(cacheKey);
+
       const opts=options&&typeof options==='object'?options:{};
       const auth=opts.auth&&typeof opts.auth==='object'?opts.auth:{};
       const solareLock=async function(_name,_timeout,fn){return await fn()};
-      return originalCreateClient(url,key,{...opts,auth:{...auth,lock:solareLock}});
+      const client=originalCreateClient(url,key,{...opts,auth:{...auth,lock:solareLock}});
+
+      clients.set(cacheKey,client);
+      window.__solareSupabaseClient=client;
+      return client;
     };
 
     try{
@@ -171,7 +180,6 @@
         try{
           if(typeof originalLoad==='function') originalLoad.call(node,ev);
         }finally{
-          // start() ya registró el formulario. getSession puede continuar en segundo plano.
           markReady();
         }
       };
