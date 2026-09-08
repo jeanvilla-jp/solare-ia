@@ -1,4 +1,4 @@
-tle" class="mtitle" /><button id="modalClose" class="closeModal" aria-label="Cerrar">×</button></div>
+d="mtitle" class="mtitle" /><button id="modalClose" class="closeModal" aria-label="Cerrar">×</button></div>
         <div class="editbar"><button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button><button data-cmd="insertUnorderedList">•≡</button><button data-cmd="insertOrderedList">1≡</button></div>
         <div id="desc" class="desc" contenteditable="true"></div>
         <div class="block"><div class="bh">↩ Backlinks <span id="backlinkCount" class="bcount">0</span></div><div id="backlinks" class="backlinks"><div class="empty">Las conexiones de esta sección aparecerán aquí.</div></div></div>
@@ -20,6 +20,7 @@ tle" class="mtitle" /><button id="modalClose" class="closeModal" aria-label="Cer
 <script src="./phase3-owner.js"></script>
 <script src="./phase5-teams.js"></script>
 <script src="./phase5-team-dashboard.js"></script>
+<script src="./phase9-collaboration.js"></script>
 <script>
 (function(){
   const form=document.getElementById('authForm');
@@ -182,4 +183,4 @@ async function boot(){
 supabase.auth.onAuthStateChange(async(event,session)=>{
   if(event==='PASSWORD_RECOVERY'){
     currentUser=session?.user||currentUser;
-    showOnly(authView);renderAuthMode('recovery');
+    show
