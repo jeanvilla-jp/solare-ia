@@ -19,15 +19,22 @@
 .phase4GuestHead span{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#758096}
 .phase4GuestHead strong{font-size:15px;color:#182033}
 .phase4NoAccount{display:inline-flex;align-items:center;min-height:26px;padding:0 9px;border-radius:999px;background:#eff5ff;color:#0067ff!important;letter-spacing:0!important;text-transform:none!important;white-space:nowrap}
+.phase4NoAccount.is-owner{background:#e9f2ff;color:#005fe6!important;border:1px solid #cfe0ff}
 .phase4GuestComments{display:flex;flex-direction:column;gap:10px;margin-bottom:15px}
 .phase4GuestEmpty{padding:14px;border:1px dashed #d6dce7;border-radius:10px;background:#fafbfc;color:#7b8495;font-size:13px;text-align:center}
 .phase4GuestComment{padding:12px 13px;border:1px solid #e4e8ef;border-radius:10px;background:#fff}
+.phase4GuestComment.is-owner-reply{border-color:#cfe0ff;background:#f8fbff;box-shadow:inset 3px 0 0 #0067ff}
 .phase4GuestCommentTop{display:flex;align-items:center;gap:7px;margin-bottom:7px;min-width:0}
 .phase4GuestCommentTop strong{font-size:13px;color:#1c2537;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .phase4GuestCommentTop span{font-size:10px;font-weight:700;color:#0067ff;background:#eef5ff;border-radius:999px;padding:3px 7px}
+.phase4GuestCommentTop .phase4OwnerBadge{background:#0067ff;color:#fff}
+.phase4GuestCommentTop .phase4GuestBadge{background:#eef5ff;color:#0067ff}
 .phase4GuestCommentTop time{margin-left:auto;font-size:11px;color:#8a93a3;white-space:nowrap}
 .phase4GuestComment p{margin:0;color:#3d4656;font-size:13px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
 .phase4GuestForm{display:flex;flex-direction:column;gap:7px;padding:14px;border-radius:12px;background:#f8fafc;border:1px solid #e6eaf0}
+.phase4GuestDiscussion.is-owner .phase4GuestForm{background:#f5f9ff;border-color:#d6e5ff}
+.phase4GuestIdentity{display:flex;flex-direction:column;gap:7px}
+.phase4GuestIdentity.hidden{display:none}
 .phase4GuestForm label{font-size:11px;font-weight:700;color:#596477}
 .phase4GuestForm input,.phase4GuestForm textarea{width:100%;box-sizing:border-box;border:1px solid #d9dfe8;border-radius:8px;background:#fff;color:#20293a;font:inherit;font-size:13px;outline:none;transition:border-color .15s,box-shadow .15s}
 .phase4GuestForm input{height:38px;padding:0 11px}
