@@ -73,6 +73,19 @@
     }
   }
 
+  function installSupabaseClientGuard(){
+    const lib=window.supabase;
+    if(!lib||typeof lib.createClient!=='function'||lib.__solareClientGuard) return;
+    const originalCreateClient=lib.createClient.bind(lib);
+    lib.createClient=function(url,key,options){
+      const opts=options&&typeof options==='object'?options:{};
+      const auth=opts.auth&&typeof opts.auth==='object'?opts.auth:{};
+      const solareLock=async function(_name,_timeout,fn){return await fn()};
+      return originalCreateClient(url,key,{...opts,auth:{...auth,lock:solareLock}});
+    };
+    try{Object.defineProperty(lib,'__solareClientGuard',{value:true,configurable:false})}catch(_e){lib.__solareClientGuard=true}
+  }
+
   function watchApp(){
     const auth=$('authView');
     const title=$('authTitle');
@@ -102,6 +115,7 @@
       }
 
       if(window.supabase&&typeof window.supabase.createClient==='function'){
+        installSupabaseClientGuard();
         queueMicrotask(()=>{ if(typeof node.onload==='function') node.onload(new Event('load')); });
         return node;
       }
@@ -125,6 +139,7 @@
         if(settled) return;
         settled=true;
         clearTimeout(timer);
+        installSupabaseClientGuard();
         if(typeof originalLoad==='function') originalLoad.call(node,ev);
       };
       node.onerror=function(ev){
