@@ -38,8 +38,8 @@ function normalizeBoardToolbar(){
 }
 
 function ensureImageResizeAssets(){
-  if(!document.querySelector('link[data-solare-image-resize]')){const l=document.createElement('link');l.rel='stylesheet';l.href='./phase13-image-resize.css?v=20260908a';l.dataset.solareImageResize='1';document.head.appendChild(l)}
-  if(!document.querySelector('script[data-solare-image-resize]')){const s=document.createElement('script');s.src='./phase13-image-resize.js?v=20260908a';s.defer=true;s.dataset.solareImageResize='1';document.head.appendChild(s)}
+  if(!document.querySelector('link[data-solare-image-resize]')){const l=document.createElement('link');l.rel='stylesheet';l.href='./phase13-image-resize.css?v=20260908b';l.dataset.solareImageResize='1';document.head.appendChild(l)}
+  if(!document.querySelector('script[data-solare-image-resize]')){const s=document.createElement('script');s.src='./phase13-image-resize.js?v=20260908b';s.defer=true;s.dataset.solareImageResize='1';document.head.appendChild(s)}
 }
 function ensureConnectorAssets(){
   if(!document.querySelector('link[data-solare-connectors]')){const l=document.createElement('link');l.rel='stylesheet';l.href='./phase14-connectors.css?v=20260908a';l.dataset.solareConnectors='1';document.head.appendChild(l)}
