@@ -1,9 +1,10 @@
 (function(){
   const AUTH_SCRIPT_RE=/@supabase\/supabase-js/i;
-  const SCRIPT_TIMEOUT=4500;
+  const SCRIPT_TIMEOUT=10500;
   let failed=false;
   let ready=false;
   let slowTimer=null;
+  let sdkAttempt=0;
 
   function $(id){return document.getElementById(id)}
 
@@ -104,6 +105,9 @@
         queueMicrotask(()=>{ if(typeof node.onload==='function') node.onload(new Event('load')); });
         return node;
       }
+
+      sdkAttempt+=1;
+      node.src=`/api/supabase-sdk.js?v=2.44.4&a=${sdkAttempt}`;
 
       const originalLoad=node.onload;
       const originalError=node.onerror;
