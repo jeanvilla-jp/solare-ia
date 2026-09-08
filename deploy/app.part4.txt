@@ -1,5 +1,4 @@
-adding:8px}
-.note-card textarea{flex:1;border:0;background:transparent;resize:none;outline:0;font-size:12px;line-height:1.5;color:#4a4110;font-family:inherit;padding:4px}
+lex:1;border:0;background:transparent;resize:none;outline:0;font-size:12px;line-height:1.5;color:#4a4110;font-family:inherit;padding:4px}
 .note-card textarea::placeholder{color:#b7ac5c}
 .note-delete{align-self:flex-end;width:20px;height:20px;border:0;background:transparent;color:#8a7f2e;font-size:15px;line-height:1;cursor:pointer}
 .note-delete:hover{color:#4a4110}
@@ -45,6 +44,7 @@ adding:8px}
 @media(max-width:520px){#authView.authSimple{padding:16px;background:#fff}#authView.authSimple .authSimpleWrap{width:100%}#authView.authSimple .authCard{padding:22px 4px;border:0;box-shadow:none}#authView.authSimple h2{font-size:20px}}
 </style>
 <link rel="stylesheet" href="./phase3-share-owner.css">
+<link rel="stylesheet" href="./phase4-owner.css">
 </head><body>
 
 <section id="authView" class="authSimple">
@@ -125,4 +125,4 @@ adding:8px}
   <div id="backdrop" class="backdrop hidden">
     <section class="modal">
       <div class="modalMain">
-       
+ 
