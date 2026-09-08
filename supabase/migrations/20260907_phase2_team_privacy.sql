@@ -29,10 +29,9 @@ alter table public.boards add constraint boards_visibility_team_consistency chec
   or (visibility='team' and team_id is not null)
 );
 
--- Todo proyecto existente se conserva privado.
-update public.boards
-set visibility='private',team_id=null
-where visibility is distinct from 'private' or team_id is not null;
+-- Al añadir visibility con DEFAULT 'private', los proyectos existentes quedan
+-- privados automáticamente. No hacemos UPDATE masivo para que esta migración
+-- sea segura si se vuelve a ejecutar cuando ya existan proyectos de equipo.
 
 create index if not exists team_members_user_id_idx on public.team_members(user_id);
 create index if not exists boards_team_id_idx on public.boards(team_id) where team_id is not null;
@@ -119,10 +118,19 @@ for each row execute function private.sync_team_owner_membership();
 
 create or replace function private.guard_team_owner_membership()
 returns trigger language plpgsql security definer set search_path=public as $$
-declare owner_uid uuid;
+declare
+  owner_uid uuid;
+  target_team_id uuid;
 begin
-  select owner_id into owner_uid from public.teams
-  where id=coalesce(new.team_id,old.team_id);
+  if tg_op='DELETE' then
+    target_team_id:=old.team_id;
+  else
+    target_team_id:=new.team_id;
+  end if;
+
+  select owner_id into owner_uid
+  from public.teams
+  where id=target_team_id;
 
   if tg_op='DELETE' then
     if old.user_id=owner_uid then
