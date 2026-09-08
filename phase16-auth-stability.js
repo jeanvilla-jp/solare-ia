@@ -1,0 +1,157 @@
+(function(){
+  const AUTH_SCRIPT_RE=/@supabase\/supabase-js/i;
+  const SCRIPT_TIMEOUT=4500;
+  let failed=false;
+  let ready=false;
+  let slowTimer=null;
+
+  function $(id){return document.getElementById(id)}
+
+  function injectStyles(){
+    if(document.getElementById('phase16AuthStyles')) return;
+    const style=document.createElement('style');
+    style.id='phase16AuthStyles';
+    style.textContent=`
+      #authSubmit[disabled]{opacity:.72;cursor:wait;pointer-events:none}
+      #authSubmit.phase16-retry{cursor:pointer}
+      #authMsg.phase16-status{min-height:20px;margin-top:12px;color:#5b6472}
+      #authMsg.phase16-error{min-height:20px;margin-top:12px;color:#b42318}
+    `;
+    document.head.appendChild(style);
+  }
+
+  function setBooting(){
+    const btn=$('authSubmit');
+    const msg=$('authMsg');
+    if(btn){
+      btn.disabled=true;
+      btn.dataset.phase16Original=btn.textContent||'Ingresar';
+      btn.textContent='Conectando…';
+    }
+    slowTimer=setTimeout(()=>{
+      if(ready||failed) return;
+      if(msg&&!msg.textContent){
+        msg.textContent='Preparando el acceso seguro…';
+        msg.classList.add('phase16-status');
+      }
+    },900);
+  }
+
+  function markReady(){
+    if(ready) return;
+    ready=true;
+    clearTimeout(slowTimer);
+    const btn=$('authSubmit');
+    const msg=$('authMsg');
+    if(btn){
+      btn.disabled=false;
+      btn.classList.remove('phase16-retry');
+      if(btn.textContent==='Conectando…') btn.textContent=btn.dataset.phase16Original||'Ingresar';
+    }
+    if(msg){
+      msg.classList.remove('phase16-status','phase16-error');
+      if(msg.textContent==='Preparando el acceso seguro…') msg.textContent='';
+    }
+  }
+
+  function markFailed(){
+    if(ready||failed) return;
+    failed=true;
+    clearTimeout(slowTimer);
+    const btn=$('authSubmit');
+    const msg=$('authMsg');
+    if(btn){
+      btn.disabled=false;
+      btn.classList.add('phase16-retry');
+      btn.textContent='Reintentar conexión';
+    }
+    if(msg){
+      msg.textContent='La conexión de acceso tardó demasiado. Reintenta sin cerrar la página.';
+      msg.classList.remove('phase16-status');
+      msg.classList.add('phase16-error');
+    }
+  }
+
+  function watchApp(){
+    const auth=$('authView');
+    const title=$('authTitle');
+    if(!auth||!title) return;
+
+    const check=()=>{
+      if(auth.classList.contains('hidden') || title.textContent.trim()!=='Iniciar sesión') markReady();
+    };
+
+    new MutationObserver(check).observe(auth,{attributes:true,attributeFilter:['class'],subtree:true,childList:true,characterData:true});
+    check();
+
+    setTimeout(()=>{
+      if(!ready && !failed && !(window.supabase&&typeof window.supabase.createClient==='function')) markFailed();
+    },SCRIPT_TIMEOUT*2+1200);
+  }
+
+  function installScriptTimeout(){
+    const head=document.head;
+    if(!head||head.__solarePhase16Patched) return;
+    head.__solarePhase16Patched=true;
+    const originalAppend=head.appendChild.bind(head);
+
+    head.appendChild=function(node){
+      if(!(node instanceof HTMLScriptElement) || !AUTH_SCRIPT_RE.test(node.src||'')){
+        return originalAppend(node);
+      }
+
+      if(window.supabase&&typeof window.supabase.createClient==='function'){
+        queueMicrotask(()=>{ if(typeof node.onload==='function') node.onload(new Event('load')); });
+        return node;
+      }
+
+      const originalLoad=node.onload;
+      const originalError=node.onerror;
+      let settled=false;
+      const timer=setTimeout(()=>{
+        if(settled) return;
+        settled=true;
+        node.onload=null;
+        node.onerror=null;
+        try{node.remove()}catch(_e){}
+        if(typeof originalError==='function') originalError.call(node,new Event('error'));
+      },SCRIPT_TIMEOUT);
+
+      node.onload=function(ev){
+        if(settled) return;
+        settled=true;
+        clearTimeout(timer);
+        if(typeof originalLoad==='function') originalLoad.call(node,ev);
+      };
+      node.onerror=function(ev){
+        if(settled) return;
+        settled=true;
+        clearTimeout(timer);
+        if(typeof originalError==='function') originalError.call(node,ev);
+      };
+      return originalAppend(node);
+    };
+  }
+
+  function installRetry(){
+    const form=$('authForm');
+    if(!form) return;
+    form.addEventListener('submit',function(ev){
+      if(!failed) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      location.reload();
+    },true);
+  }
+
+  injectStyles();
+  installScriptTimeout();
+  setBooting();
+  installRetry();
+  watchApp();
+
+  window.addEventListener('error',function(){
+    const auth=$('authView');
+    if(auth&&!auth.classList.contains('hidden')&&!ready) setTimeout(()=>{if(!ready) markFailed()},250);
+  });
+})();
