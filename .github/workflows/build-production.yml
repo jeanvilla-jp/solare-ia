@@ -34,15 +34,17 @@ jobs:
           node --check phase8-account-stable.js
           node --check api/supabase-sdk.js
           node --check netlify/functions/supabase-sdk.js
-      - name: Validate clean auth wiring
+      - name: Validate deterministic auth wiring
         shell: bash
         run: |
-          grep -q 'phase16-auth-stability.js' index.html
+          grep -q 'phase16-auth-stability.js?v=20260908-direct3' index.html
           grep -q '/api/supabase-sdk.js' phase16-auth-stability.js
           grep -q '__solareSharedClientInstalled' phase16-auth-stability.js
           grep -q 'onAuthStateChange' phase16-auth-stability.js
-          ! grep -q 'auth-direct.js' phase16-auth-stability.js
-          ! grep -q 'localStorage' phase16-auth-stability.js
+          grep -q 'directPasswordLogin' phase16-auth-stability.js
+          grep -q '/auth/v1/token?grant_type=password' phase16-auth-stability.js
+          grep -q 'localStorage.setItem' phase16-auth-stability.js
+          grep -q 'location.replace' phase16-auth-stability.js
           ! grep -q 'setSession(' phase16-auth-stability.js
           ! grep -q 'maintenance.html' vercel.json
           grep -q '"@supabase/supabase-js": "2.44.4"' package.json
