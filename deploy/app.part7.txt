@@ -1,8 +1,4 @@
-alse)=>{if(done)return;done=true;const v=cancel?initial:((el.textContent||'').trim()||'Sin título');el.contentEditable='false';el.classList.remove('edit');await onDone(v)};el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish()}if(e.key==='Escape'){e.preventDefault();finish(true)}};el.onblur=()=>finish()}
-function findPage(id){return S.pages.find(p=>p.id===id)}function findSection(id){for(const p of S.pages){const s=p.sections.find(x=>x.id===id);if(s)return{p,s}}return null}
-function editPageTitle(id){const p=findPage(id),el=document.querySelector(`[data-id="${CSS.escape(id)}"] .wtitle`);if(!p||!el)return;editable(el,p.title,async v=>{p.title=v;setSync('Guardando…');const{error}=await supabase.from('pages').update({title:v}).eq('id',id);if(error)toast(error.message);setSync('Guardado');renderBoard()})}
-function editSectionTitle(id){const f=findSection(id),el=document.querySelector(`[data-sid="${CSS.escape(id)}"] .rtitle`);if(!f||!el)return;editable(el,f.s.title,async v=>{f.s.title=v;await supabase.from('sections').update({title:v}).eq('id',id);await logActivity(id,'Renombró la sección');renderBoard()})}
-function startPageDrag(e,id){if(tool!=='select'||e.target.closest('.edit,.more'))return;const p=findPage(id);if(!p)return;e.preventDefault();drag={sx:e.clientX,sy:e.clientY,ox:p.x,oy:p.y};const el=e.currentTarget.closest('.window');el.setPointerCapture(e.pointerId);const move=v=>{p.x=drag.ox+(v.clientX-drag.sx)/S.cam.z;p.y=drag.oy+(v.clientY-drag.sy)/S.cam.z;el.style.left=p.x+'px';el.style.top=p.y+'px';renderConnections()};const up=async()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);drag=null;setSync('Guardando…');await supabase.from('pages').update({x:p.x,y:p.y}).eq('id',id);setSync('Guardado')};el.addEventListener('pointermove',move);el.addEventListener('pointerup',up)}
+intermove',move);el.removeEventListener('pointerup',up);drag=null;setSync('Guardando…');await supabase.from('pages').update({x:p.x,y:p.y}).eq('id',id);setSync('Guardado')};el.addEventListener('pointermove',move);el.addEventListener('pointerup',up)}
 function openMenu(e,p){e.stopPropagation();menu.innerHTML='';const item=(txt,fn,cls='')=>{const b=document.createElement('button');b.textContent=txt;b.className=cls;b.onclick=()=>{menu.classList.add('hidden');fn()};menu.appendChild(b)};item('Renombrar',()=>editPageTitle(p.id));item('Agregar sección',()=>addSection(p.id));item('Duplicar ventana',()=>duplicatePage(p));const pal=document.createElement('div');pal.className='palette';COLORS.slice(0,6).forEach(c=>{const b=document.createElement('button');b.className='sw';b.style.background=c;b.onclick=async()=>{p.color=c;menu.classList.add('hidden');renderBoard();await supabase.from('pages').update({color:c}).eq('id',p.id)};pal.appendChild(b)});menu.appendChild(pal);item('Eliminar ventana',()=>deletePage(p.id),'danger');menu.style.left=Math.min(e.clientX,innerWidth-200)+'px';menu.style.top=Math.min(e.clientY,innerHeight-210)+'px';menu.classList.remove('hidden')}
 async function deletePage(id){pushHistory();const p=findPage(id);const secIds=new Set((p?.sections||[]).map(s=>s.id));const{error}=await supabase.from('pages').delete().eq('id',id);if(error){toast(error.message);return}S.pages=S.pages.filter(p=>p.id!==id);S.connections=(S.connections||[]).filter(c=>!secIds.has(c.from)&&!secIds.has(c.to));renderBoard()}
 async function duplicatePage(p){pushHistory();setSync('Guardando…');const{data:newPage,error}=await supabase.from('pages').insert({board_id:S.id,title:p.title+' (copia)',x:p.x+40,y:p.y+40,color:p.color}).select().single();if(error){toast(error.message);return}const np={...newPage,index:S.pages.length+1,sections:[]};const ordered=p.sections.slice().sort((a,b)=>a.position-b.position);for(let i=0;i<ordered.length;i++){const s=ordered[i];const{data:ns,error:se}=await supabase.from('sections').insert({page_id:np.id,title:s.title,description_html:s.desc||'',assignee:s.assignee,color:s.color,position:i}).select().single();if(se){toast(se.message);continue}np.sections.push(dbSectionToState({...ns,tags:[],comments:[],activity:[]}))}S.pages.push(np);renderBoard();setSync('Guardado')}
@@ -35,4 +31,24 @@ async function logActivity(sectionId,event){const row={section_id:sectionId,acto
 
 
 /* BOARD INTERACTIONS */
-function setTool(t){tool=t;lin
+function setTool(t){tool=t;linkSource=null;work.classList.toggle('hand',t==='hand');linkHint.textContent='Selecciona una sección de origen';renderBoard()}$$('.tool[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
+$('#fitTool').onclick=fitAll;
+function handleLinkClick(id){
+  if(!schemaReady.connections){toast('Los conectores requieren aplicar la migración de base de datos');return}
+  if(!linkSource){linkSource=id;linkHint.textContent='Ahora selecciona la sección de destino';renderBoard();return}
+  if(linkSource===id){linkSource=null;linkHint.textContent='Selecciona una sección de origen';renderBoard();return}
+  const from=linkSource,to=id;linkSource=null;
+  const fFrom=findSection(from),fTo=findSection(to);
+  if(!fFrom||!fTo){toast('No se pudo crear la conexión: sección no encontrada');renderBoard();return}
+  const exists=(S.connections||[]).some(c=>(c.from===from&&c.to===to)||(c.from===to&&c.to===from));
+  if(exists){toast('Esas secciones ya están conectadas');linkHint.textContent='Selecciona una sección de origen';renderBoard();return}
+  linkHint.textContent='Selecciona una sección de origen';
+  (async()=>{
+    const{data,error}=await supabase.from('connections').insert({board_id:S.id,from_section_id:from,to_section_id:to}).select().single();
+    if(error){toast('No se pudo guardar la conexión');renderBoard();return}
+    S.connections=S.connections||[];S.connections.push({id:data.id,from:data.from_section_id,to:data.to_section_id});
+    renderBoard();
+  })();
+}
+function rectInBoard(el){const r=el.getBoundingClientRect(),wr=work.getBoundingClientRect(),z=S.cam.z;return{x:(r.left-wr.left-S.cam.x)/z,y:(r.top-wr.top-S.cam.y)/z,w:r.width/z,h:r.height/z}}
+function renderConnections(){if(!S||!connectionsSvg)return;connectionsSvg.innerHTML='';(S.connections||[]).forEach(c=>{const a=document.querySelector(`[data-sid="${CSS.escape(c.from)}"]`),b=document.queryS

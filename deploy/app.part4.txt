@@ -1,16 +1,4 @@
-ectores, backlinks, notas adhesivas y tema por proyecto.
-   Variables --board-* controlan solo el canvas del proyecto; el resto de la
-   marca (auth, dashboard, --solare) no se ve afectado por el tema del usuario. */
-:root{--board-primary:#0067ff;--board-secondary:#3b82f6;--board-accent:#8b5cf6;--board-canvas:#ffffff}
-#work{background-color:var(--board-canvas)}
-.newPage{background:var(--board-primary)}.newPage:hover{filter:brightness(.92)}
-.tool:hover,.tool.active{color:var(--board-primary)}
-.moduleIcon{color:var(--board-primary)}
-
-#connections{position:absolute;top:0;left:0;pointer-events:none;overflow:visible}
-.connection-path{fill:none;stroke:var(--board-accent);stroke-width:2;opacity:.55}
-.connection-end{fill:var(--board-accent)}
-.row.link-source{border-color:var(--board-accent)!important;box-shadow:0 0 0 2px rgba(139,92,246,.22)}
+nt;box-shadow:0 0 0 2px rgba(139,92,246,.22)}
 .tool[data-tool="connect"].active,.tool[data-tool="note"].active{color:var(--board-accent)}
 .linkHint{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:26;background:#111827;color:#fff;padding:9px 15px;font-size:11px;font-weight:700;border-radius:20px;box-shadow:var(--shadow-sm)}
 
@@ -117,4 +105,14 @@ ectores, backlinks, notas adhesivas y tema por proyecto.
     <button class="tool" data-tool="connect" title="Conectar secciones (C)"><b>↗</b>Conectar</button>
     <button class="tool" data-tool="note" title="Nota (N)"><b>▱</b>Nota</button>
     <div class="toolSep"></div>
-    <button class="tool" id="fitTool" title="Ajusta
+    <button class="tool" id="fitTool" title="Ajustar todo (F)"><b>⛶</b>Ajustar</button>
+  </aside>
+  <main id="work"><div id="view" class="view"><svg id="connections" class="connections" width="8000" height="6000"></svg><div id="board" class="board"></div></div><div id="linkHint" class="linkHint hidden">Selecciona una sección de origen</div></main>
+  <div class="zoom"><button id="zout">−</button><span id="ztext">100%</span><button id="zin">＋</button></div>
+  <div id="menu" class="menu hidden"></div>
+  <div id="themePopover" class="themePopover hidden">
+    <div class="themePopHead"><strong>Personalizar proyecto</strong><button id="themeClose" aria-label="Cerrar">×</button></div>
+    <div class="themeRow"><span>Color principal</span><input id="themePrimary" type="color" value="#0067ff"></div>
+    <div class="themeRow"><span>Color secundario</span><input id="themeSecondary" type="color" value="#3b82f6"></div>
+    <div class="themeRow"><span>Acento</span><input id="themeAccent" type="color" value="#8b5cf6"></div>
+    <div class="themeRow"><span>Fondo del canvas</span><input id="themeCanvas" type="color" v

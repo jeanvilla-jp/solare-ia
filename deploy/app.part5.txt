@@ -1,14 +1,4 @@
-r todo (F)"><b>⛶</b>Ajustar</button>
-  </aside>
-  <main id="work"><div id="view" class="view"><svg id="connections" class="connections" width="8000" height="6000"></svg><div id="board" class="board"></div></div><div id="linkHint" class="linkHint hidden">Selecciona una sección de origen</div></main>
-  <div class="zoom"><button id="zout">−</button><span id="ztext">100%</span><button id="zin">＋</button></div>
-  <div id="menu" class="menu hidden"></div>
-  <div id="themePopover" class="themePopover hidden">
-    <div class="themePopHead"><strong>Personalizar proyecto</strong><button id="themeClose" aria-label="Cerrar">×</button></div>
-    <div class="themeRow"><span>Color principal</span><input id="themePrimary" type="color" value="#0067ff"></div>
-    <div class="themeRow"><span>Color secundario</span><input id="themeSecondary" type="color" value="#3b82f6"></div>
-    <div class="themeRow"><span>Acento</span><input id="themeAccent" type="color" value="#8b5cf6"></div>
-    <div class="themeRow"><span>Fondo del canvas</span><input id="themeCanvas" type="color" value="#ffffff"></div>
+alue="#ffffff"></div>
     <div class="themePresets">
       <button data-preset="solare" class="active">SOLARE</button>
       <button data-preset="ocean">Océano</button>
@@ -154,4 +144,33 @@ async function hydrateUser(user){
   currentUser=user;
   const{data}=await supabase.from('profiles').select('full_name').eq('id',user.id).maybeSingle();
   profileName=data?.full_name||user.user_metadata?.full_name||user.email?.split('@')[0]||'Usuario';
-  $('#workspaceEmail').textContent=user.email||'';$('#dashName').textContent=profileN
+  $('#workspaceEmail').textContent=user.email||'';$('#dashName').textContent=profileName;$('#dashAvatar').textContent=initials(profileName);$('#boardAvatar').textContent=initials(profileName);$('#hello').textContent=`Hola, ${profileName.split(' ')[0]}. Estos son tus proyectos.`;
+  await loadBoards();showOnly(dashView)
+}
+async function boot(){
+  // Supabase stores the refresh/access session locally. If it is valid, the user
+  // enters directly without seeing the login again.
+  const{data:{session},error}=await supabase.auth.getSession();
+  if(error){showOnly(authView);renderAuthMode('login');return}
+  if(session?.user)await hydrateUser(session.user);
+  else{showOnly(authView);renderAuthMode('login')}
+}
+supabase.auth.onAuthStateChange(async(event,session)=>{
+  if(event==='PASSWORD_RECOVERY'){
+    currentUser=session?.user||currentUser;
+    showOnly(authView);renderAuthMode('recovery');
+    return;
+  }
+  if((event==='SIGNED_IN'||event==='TOKEN_REFRESHED')&&session?.user){
+    // SIGNED_IN can fire again on refresh; only hydrate when auth/dashboard state needs it.
+    if(!currentUser||currentUser.id!==session.user.id||!authView.classList.contains('hidden')) await hydrateUser(session.user);
+  }
+  if(event==='SIGNED_OUT'){
+    currentUser=null;boards=[];S=null;showOnly(authView);renderAuthMode('login')
+  }
+});
+$('#logout').onclick=async()=>{await supabase.auth.signOut()};
+
+
+/* DASHBOARD */
+async functi

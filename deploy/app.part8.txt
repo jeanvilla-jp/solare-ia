@@ -1,24 +1,4 @@
-kSource=null;work.classList.toggle('hand',t==='hand');linkHint.textContent='Selecciona una sección de origen';renderBoard()}$$('.tool[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
-$('#fitTool').onclick=fitAll;
-function handleLinkClick(id){
-  if(!schemaReady.connections){toast('Los conectores requieren aplicar la migración de base de datos');return}
-  if(!linkSource){linkSource=id;linkHint.textContent='Ahora selecciona la sección de destino';renderBoard();return}
-  if(linkSource===id){linkSource=null;linkHint.textContent='Selecciona una sección de origen';renderBoard();return}
-  const from=linkSource,to=id;linkSource=null;
-  const fFrom=findSection(from),fTo=findSection(to);
-  if(!fFrom||!fTo){toast('No se pudo crear la conexión: sección no encontrada');renderBoard();return}
-  const exists=(S.connections||[]).some(c=>(c.from===from&&c.to===to)||(c.from===to&&c.to===from));
-  if(exists){toast('Esas secciones ya están conectadas');linkHint.textContent='Selecciona una sección de origen';renderBoard();return}
-  linkHint.textContent='Selecciona una sección de origen';
-  (async()=>{
-    const{data,error}=await supabase.from('connections').insert({board_id:S.id,from_section_id:from,to_section_id:to}).select().single();
-    if(error){toast('No se pudo guardar la conexión');renderBoard();return}
-    S.connections=S.connections||[];S.connections.push({id:data.id,from:data.from_section_id,to:data.to_section_id});
-    renderBoard();
-  })();
-}
-function rectInBoard(el){const r=el.getBoundingClientRect(),wr=work.getBoundingClientRect(),z=S.cam.z;return{x:(r.left-wr.left-S.cam.x)/z,y:(r.top-wr.top-S.cam.y)/z,w:r.width/z,h:r.height/z}}
-function renderConnections(){if(!S||!connectionsSvg)return;connectionsSvg.innerHTML='';(S.connections||[]).forEach(c=>{const a=document.querySelector(`[data-sid="${CSS.escape(c.from)}"]`),b=document.querySelector(`[data-sid="${CSS.escape(c.to)}"]`);if(!a||!b)return;const ar=rectInBoard(a),br=rectInBoard(b);const x1=ar.x+ar.w,y1=ar.y+ar.h/2,x2=br.x,y2=br.y+br.h/2;const dir=x2>=x1?1:-1;const sx=dir===1?x1:ar.x,ex=dir===1?x2:br.x+br.w;const bend=Math.max(60,Math.abs(ex-sx)*.45);const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('class','connection-path');path.setAttribute('d',`M ${sx} ${y1} C ${sx+dir*bend} ${y1}, ${ex-dir*bend} ${y2}, ${ex} ${y2}`);connectionsSvg.appendChild(path);const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');dot.setAttribute('class','connection-end');dot.setAttribute('cx',ex);dot.setAttribute('cy',y2);dot.setAttribute('r','3.5');connectionsSvg.appendChild(dot)})}
+elector(`[data-sid="${CSS.escape(c.to)}"]`);if(!a||!b)return;const ar=rectInBoard(a),br=rectInBoard(b);const x1=ar.x+ar.w,y1=ar.y+ar.h/2,x2=br.x,y2=br.y+br.h/2;const dir=x2>=x1?1:-1;const sx=dir===1?x1:ar.x,ex=dir===1?x2:br.x+br.w;const bend=Math.max(60,Math.abs(ex-sx)*.45);const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('class','connection-path');path.setAttribute('d',`M ${sx} ${y1} C ${sx+dir*bend} ${y1}, ${ex-dir*bend} ${y2}, ${ex} ${y2}`);connectionsSvg.appendChild(path);const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');dot.setAttribute('class','connection-end');dot.setAttribute('cx',ex);dot.setAttribute('cy',y2);dot.setAttribute('r','3.5');connectionsSvg.appendChild(dot)})}
 function noteEl(n){const el=document.createElement('div');el.className='note-card';el.dataset.nid=n.id;el.style.left=n.x+'px';el.style.top=n.y+'px';el.innerHTML='<button class="note-delete" title="Eliminar nota">×</button><textarea placeholder="Escribe una nota…"></textarea>';const ta=el.querySelector('textarea');ta.value=n.text||'';let noteTextTimer=null;ta.addEventListener('pointerdown',e=>e.stopPropagation());ta.addEventListener('input',()=>{n.text=ta.value;clearTimeout(noteTextTimer);setSync('Guardando…');noteTextTimer=setTimeout(async()=>{const{error}=await supabase.from('notes').update({text:n.text}).eq('id',n.id);if(error)schemaReady.notes=false;setSync('Guardado')},400)});el.querySelector('.note-delete').addEventListener('pointerdown',e=>e.stopPropagation());el.querySelector('.note-delete').onclick=async()=>{const{error}=await supabase.from('notes').delete().eq('id',n.id);if(error){toast(error.message);return}S.notes=(S.notes||[]).filter(x=>x.id!==n.id);renderBoard()};el.addEventListener('pointerdown',e=>{if(tool!=='select'||e.target===ta||e.target.closest('button'))return;noteDrag={id:n.id,sx:e.clientX,sy:e.clientY,ox:n.x,oy:n.y};el.setPointerCapture(e.pointerId)});el.addEventListener('pointermove',e=>{if(!noteDrag||noteDrag.id!==n.id)return;n.x=noteDrag.ox+(e.clientX-noteDrag.sx)/S.cam.z;n.y=noteDrag.oy+(e.clientY-noteDrag.sy)/S.cam.z;el.style.left=n.x+'px';el.style.top=n.y+'px'});el.addEventListener('pointerup',async()=>{if(!noteDrag||noteDrag.id!==n.id)return;noteDrag=null;setSync('Guardando…');const{error}=await supabase.from('notes').update({x:n.x,y:n.y}).eq('id',n.id);if(error)schemaReady.notes=false;setSync('Guardado')});return el}
 async function addNote(x,y){if(!schemaReady.notes){toast('Las notas requieren aplicar la migración de base de datos');return}const{data,error}=await supabase.from('notes').insert({board_id:S.id,x,y,text:''}).select().single();if(error){toast('No se pudo crear la nota');return}S.notes=S.notes||[];S.notes.push({id:data.id,x:data.x,y:data.y,text:data.text||''});renderBoard()}
 function fitAll(){if(!S)return;if(!S.pages.length&&!(S.notes||[]).length)return;let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;S.pages.forEach(p=>{minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x+286);maxY=Math.max(maxY,p.y+130+p.sections.length*54)});(S.notes||[]).forEach(n=>{minX=Math.min(minX,n.x);minY=Math.min(minY,n.y);maxX=Math.max(maxX,n.x+200);maxY=Math.max(maxY,n.y+130)});const pad=110,w=Math.max(1,maxX-minX),h=Math.max(1,maxY-minY);const z=Math.max(.35,Math.min(1.4,(work.clientWidth-pad)/w,(work.clientHeight-pad)/h));S.cam.z=z;S.cam.x=(work.clientWidth-w*z)/2-minX*z;S.cam.y=(work.clientHeight-h*z)/2-minY*z;renderBoard();queueCamSave()}
@@ -68,6 +48,73 @@ boot();
     document.head.appendChild(sc);
   }
   load(0);
+})();
+
+(function(){
+  const SUPABASE_URL='https://oixqitkoxwoglqfugorb.supabase.co';
+  const SUPABASE_KEY='sb_publishable_g4OxrUXM9WpqLOWGdeV8Vw_6rXwoZFf';
+  let rpcClient=null;
+
+  function showMessage(text){
+    const t=document.getElementById('toast');
+    if(t){
+      t.textContent=text;
+      t.classList.remove('hidden');
+      clearTimeout(t.__rpcTimer);
+      t.__rpcTimer=setTimeout(()=>t.classList.add('hidden'),2600);
+    }
+  }
+
+  async function createBoardWithRpc(e){
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+
+    if(!window.supabase||typeof window.supabase.createClient!=='function'){
+      showMessage('El acceso todavía está cargando. Inténtalo nuevamente.');
+      return;
+    }
+
+    try{
+      rpcClient=rpcClient||window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+      const{data:{session},error:sessionError}=await rpcClient.auth.getSession();
+      if(sessionError||!session){
+        showMessage('Tu sesión expiró. Vuelve a iniciar sesión.');
+        return;
+      }
+
+      showMessage('Creando proyecto…');
+      const{data,error}=await rpcClient.rpc('create_board',{p_title:'Sin título'});
+      if(error){
+        console.error('create_board RPC error',error);
+        showMessage(error.message||'No se pudo crear el proyecto.');
+        return;
+      }
+
+      const created=Array.isArray(data)?data[0]:data;
+      if(!created||!created.id){
+        showMessage('El proyecto se creó, pero no se pudo abrir automáticamente.');
+        location.reload();
+        return;
+      }
+
+      location.reload();
+    }catch(err){
+      console.error('SOLARE create board hotfix error',err);
+      showMessage('No se pudo crear el proyecto. Inténtalo nuevamente.');
+    }
+  }
+
+  function install(){
+    const btn=document.getElementById('newBoard');
+    if(!btn||btn.dataset.rpcCreateBoard==='1')return;
+    btn.dataset.rpcCreateBoard='1';
+    btn.addEventListener('click',createBoardWithRpc,true);
+  }
+
+  install();
+  const timer=setInterval(install,250);
+  setTimeout(()=>clearInterval(timer),30000);
 })();
 
 </script>
