@@ -1,4 +1,4 @@
-te-delete{align-self:flex-end;width:20px;height:20px;border:0;background:transparent;color:#8a7f2e;font-size:15px;line-height:1;cursor:pointer}
+x;height:20px;border:0;background:transparent;color:#8a7f2e;font-size:15px;line-height:1;cursor:pointer}
 .note-delete:hover{color:#4a4110}
 
 .themePopover{position:fixed;z-index:46;top:64px;right:16px;width:250px;background:#fff;border:1px solid #e3e8ee;border-radius:11px;box-shadow:0 18px 45px rgba(17,24,39,.17);padding:14px}
@@ -47,6 +47,7 @@ te-delete{align-self:flex-end;width:20px;height:20px;border:0;background:transpa
 <link rel="stylesheet" href="./phase5-team-dashboard.css">
 <link rel="stylesheet" href="./phase8-account.css">
 <link rel="stylesheet" href="./phase9-collaboration.css">
+<link rel="stylesheet" href="./phase10-comments.css">
 </head><body>
 
 <section id="authView" class="authSimple">
@@ -127,4 +128,4 @@ te-delete{align-self:flex-end;width:20px;height:20px;border:0;background:transpa
   <div id="backdrop" class="backdrop hidden">
     <section class="modal">
       <div class="modalMain">
-        <div class="mtop"><input i
+        <div class="mtop"><input
