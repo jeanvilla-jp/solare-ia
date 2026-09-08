@@ -1,7 +1,4 @@
-ol="note"].active{color:var(--board-accent)}
-.linkHint{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:26;background:#111827;color:#fff;padding:9px 15px;font-size:11px;font-weight:700;border-radius:20px;box-shadow:var(--shadow-sm)}
-
-.note-card{position:absolute;width:200px;min-height:130px;background:#fef9c3;border:1px solid #eadf8e;box-shadow:0 10px 24px rgba(120,100,10,.14);display:flex;flex-direction:column;padding:8px}
+4);display:flex;flex-direction:column;padding:8px}
 .note-card textarea{flex:1;border:0;background:transparent;resize:none;outline:0;font-size:12px;line-height:1.5;color:#4a4110;font-family:inherit;padding:4px}
 .note-card textarea::placeholder{color:#b7ac5c}
 .note-delete{align-self:flex-end;width:20px;height:20px;border:0;background:transparent;color:#8a7f2e;font-size:15px;line-height:1;cursor:pointer}
@@ -115,4 +112,16 @@ ol="note"].active{color:var(--board-accent)}
     <div class="themePopHead"><strong>Personalizar proyecto</strong><button id="themeClose" aria-label="Cerrar">×</button></div>
     <div class="themeRow"><span>Color principal</span><input id="themePrimary" type="color" value="#0067ff"></div>
     <div class="themeRow"><span>Color secundario</span><input id="themeSecondary" type="color" value="#3b82f6"></div>
-    <div class="themeRow"><span>Acento</span><input id="themeAccent" type="co
+    <div class="themeRow"><span>Acento</span><input id="themeAccent" type="color" value="#8b5cf6"></div>
+    <div class="themeRow"><span>Fondo del canvas</span><input id="themeCanvas" type="color" value="#ffffff"></div>
+    <div class="themePresets">
+      <button data-preset="solare" class="active">SOLARE</button>
+      <button data-preset="ocean">Océano</button>
+      <button data-preset="violet">Violeta</button>
+      <button data-preset="sunset">Cálido</button>
+    </div>
+  </div>
+  <div id="backdrop" class="backdrop hidden">
+    <section class="modal">
+      <div class="modalMain">
+        <di

@@ -1,16 +1,4 @@
-lor" value="#8b5cf6"></div>
-    <div class="themeRow"><span>Fondo del canvas</span><input id="themeCanvas" type="color" value="#ffffff"></div>
-    <div class="themePresets">
-      <button data-preset="solare" class="active">SOLARE</button>
-      <button data-preset="ocean">Océano</button>
-      <button data-preset="violet">Violeta</button>
-      <button data-preset="sunset">Cálido</button>
-    </div>
-  </div>
-  <div id="backdrop" class="backdrop hidden">
-    <section class="modal">
-      <div class="modalMain">
-        <div class="mtop"><input id="mtitle" class="mtitle" /><button id="modalClose" class="closeModal" aria-label="Cerrar">×</button></div>
+v class="mtop"><input id="mtitle" class="mtitle" /><button id="modalClose" class="closeModal" aria-label="Cerrar">×</button></div>
         <div class="editbar"><button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button><button data-cmd="insertUnorderedList">•≡</button><button data-cmd="insertOrderedList">1≡</button></div>
         <div id="desc" class="desc" contenteditable="true"></div>
         <div class="block"><div class="bh">↩ Backlinks <span id="backlinkCount" class="bcount">0</span></div><div id="backlinks" class="backlinks"><div class="empty">Las conexiones de esta sección aparecerán aquí.</div></div></div>
@@ -30,6 +18,38 @@ lor" value="#8b5cf6"></div>
 <div id="toast" class="toast hidden"></div>
 
 <script>
+(function(){
+  const form=document.getElementById('authForm');
+  const email=document.getElementById('email');
+  const nameWrap=document.getElementById('nameWrap');
+  const msg=document.getElementById('authMsg');
+  if(!form||!email||!nameWrap||!msg)return;
+
+  const isSignup=()=>!nameWrap.classList.contains('hidden');
+  const isWebtiliaEmail=value=>/^[^\s@]+@webtilia\.com$/i.test((value||'').trim());
+
+  function syncSignupUi(){
+    if(isSignup()){
+      email.placeholder='nombre@webtilia.com';
+      email.setAttribute('inputmode','email');
+    }else{
+      email.placeholder='correo@empresa.com';
+    }
+  }
+
+  new MutationObserver(syncSignupUi).observe(nameWrap,{attributes:true,attributeFilter:['class']});
+  syncSignupUi();
+
+  form.addEventListener('submit',event=>{
+    if(!isSignup())return;
+    if(isWebtiliaEmail(email.value))return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    msg.textContent='Solo puedes crear una cuenta con tu correo @webtilia.com.';
+    msg.classList.remove('ok');
+    email.focus();
+  },true);
+})();
 (function(){
   const auth=document.getElementById('authView');
   if(auth) auth.classList.remove('hidden');
@@ -162,12 +182,4 @@ supabase.auth.onAuthStateChange(async(event,session)=>{
     showOnly(authView);renderAuthMode('recovery');
     return;
   }
-  if((event==='SIGNED_IN'||event==='TOKEN_REFRESHED')&&session?.user){
-    // SIGNED_IN can fire again on refresh; only hydrate when auth/dashboard state needs it.
-    if(!currentUser||currentUser.id!==session.user.id||!authView.classList.contains('hidden')) await hydrateUser(session.user);
-  }
-  if(event==='SIGNED_OUT'){
-    currentUser=null;boards=[];S=null;showOnly(authView);renderAuthMode('login')
-  }
-});
-$('
+  if((event==='S
