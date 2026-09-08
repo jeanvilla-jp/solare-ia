@@ -84,6 +84,38 @@
     }
   }
 
+  function makeAuthCallbacksNonBlocking(client){
+    if(!client?.auth||client.__solareAuthCallbacksNonBlocking) return client;
+
+    const originalOnAuthStateChange=client.auth.onAuthStateChange.bind(client.auth);
+    client.auth.onAuthStateChange=function(callback){
+      if(typeof callback!=='function') return originalOnAuthStateChange(callback);
+
+      return originalOnAuthStateChange(function(event,session){
+        // Supabase waits for auth callbacks to finish. Some SOLARE callbacks load
+        // profile/boards through Supabase, which can deadlock signInWithPassword.
+        // Always release the internal auth event first, then run SOLARE work.
+        setTimeout(()=>{
+          try{
+            const result=callback(event,session);
+            if(result&&typeof result.catch==='function'){
+              result.catch(err=>console.error('SOLARE auth callback:',err));
+            }
+          }catch(err){
+            console.error('SOLARE auth callback:',err);
+          }
+        },0);
+      });
+    };
+
+    try{
+      Object.defineProperty(client,'__solareAuthCallbacksNonBlocking',{value:true,configurable:false});
+    }catch(_e){
+      client.__solareAuthCallbacksNonBlocking=true;
+    }
+    return client;
+  }
+
   function installSupabaseClientGuard(){
     const lib=window.supabase;
     if(!lib||typeof lib.createClient!=='function'||window.__solareSupabaseClientGuard) return;
@@ -94,12 +126,14 @@
 
     const guardedCreateClient=function(url,key,options){
       const cacheKey=`${url}::${key}`;
-      if(clients.has(cacheKey)) return clients.get(cacheKey);
+      if(clients.has(cacheKey)) return makeAuthCallbacksNonBlocking(clients.get(cacheKey));
 
       const opts=options&&typeof options==='object'?options:{};
       const auth=opts.auth&&typeof opts.auth==='object'?opts.auth:{};
       const solareLock=async function(_name,_timeout,fn){return await fn()};
-      const client=originalCreateClient(url,key,{...opts,auth:{...auth,lock:solareLock}});
+      const client=makeAuthCallbacksNonBlocking(
+        originalCreateClient(url,key,{...opts,auth:{...auth,lock:solareLock}})
+      );
 
       clients.set(cacheKey,client);
       window.__solareSupabaseClient=client;
