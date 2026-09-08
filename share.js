@@ -2,6 +2,7 @@
   'use strict';
   const SUPABASE_URL='https://oixqitkoxwoglqfugorb.supabase.co';
   const SUPABASE_KEY='sb_publishable_g4OxrUXM9WpqLOWGdeV8Vw_6rXwoZFf';
+  const REFRESH_MS=1800;
   const work=document.getElementById('shareWork');
   const view=document.getElementById('shareView');
   const boardEl=document.getElementById('shareBoard');
@@ -21,6 +22,11 @@
   let cam={x:0,y:0,z:1};
   let pan=null;
   let resizeTimer=null;
+  let refreshTimer=null;
+  let refreshInFlight=false;
+  let currentToken=null;
+  let lastSnapshotSignature='';
+  let activeSectionId=null;
 
   function getToken(){
     let raw=(location.hash||'').replace(/^#/,'').trim();
@@ -33,7 +39,7 @@
     stateIcon.className=`shareStateIcon ${kind}`;
     stateTitle.textContent=title;
     stateText.textContent=text;
-    stateEl.classList.remove('is-clear');
+    stateEl.classList.remove('hidden','is-clear');
   }
 
   function clearState(){
@@ -41,34 +47,93 @@
     setTimeout(()=>{if(stateEl.classList.contains('is-clear'))stateEl.classList.add('hidden')},220);
   }
 
+  async function requestSnapshot(token){
+    const res=await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_public_board_snapshot`,{
+      method:'POST',
+      headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json','Accept':'application/json'},
+      body:JSON.stringify({p_token:token}),
+      cache:'no-store',
+      referrerPolicy:'no-referrer'
+    });
+    if(!res.ok)throw new Error(`No se pudo abrir el proyecto (${res.status})`);
+    let data=await res.json();
+    if(Array.isArray(data)&&data.length===1&&data[0]?.get_public_board_snapshot)data=data[0].get_public_board_snapshot;
+    return data;
+  }
+
+  function snapshotSignature(data){
+    try{return JSON.stringify(data)}catch{return String(Date.now())}
+  }
+
+  function applySnapshot(data,{initial=false}={}){
+    const signature=snapshotSignature(data);
+    if(!initial&&signature===lastSnapshotSignature)return false;
+    lastSnapshotSignature=signature;
+    snapshot=data;
+    document.title=`${data.board.title||'Sitemap'} · SOLARE IA`;
+    titleEl.textContent=data.board.title||'Sitemap compartido';
+    applyTheme();
+    render();
+    if(activeSectionId&&!modalBackdrop.classList.contains('hidden')){
+      if(sections().some(s=>s.id===activeSectionId))openSection(activeSectionId);
+      else closeModal();
+    }
+    if(initial)requestAnimationFrame(()=>requestAnimationFrame(()=>{fitAll();clearState()}));
+    return true;
+  }
+
+  function stopRefresh(){
+    clearTimeout(refreshTimer);
+    refreshTimer=null;
+  }
+
+  function scheduleRefresh(delay=REFRESH_MS){
+    stopRefresh();
+    if(!currentToken||!snapshot)return;
+    refreshTimer=setTimeout(refreshSnapshot,delay);
+  }
+
+  async function refreshSnapshot(){
+    if(refreshInFlight||!currentToken||!snapshot){scheduleRefresh();return}
+    if(document.hidden){scheduleRefresh(4500);return}
+    refreshInFlight=true;
+    try{
+      const data=await requestSnapshot(currentToken);
+      if(!data||!data.board){
+        stopRefresh();
+        snapshot=null;
+        boardEl.innerHTML='';
+        svg.innerHTML='';
+        closeModal();
+        setState('off','Este enlace ya no está disponible','El propietario pudo haber desactivado o renovado el enlace compartido.');
+        return;
+      }
+      applySnapshot(data,{initial:false});
+    }catch(err){
+      console.warn('SOLARE share refresh:',err);
+    }finally{
+      refreshInFlight=false;
+      if(snapshot)scheduleRefresh();
+    }
+  }
+
   async function load(){
-    const token=getToken();
-    if(!token){
+    stopRefresh();
+    currentToken=getToken();
+    lastSnapshotSignature='';
+    if(!currentToken){
       setState('off','Enlace no disponible','Este enlace de SOLARE no es válido o está incompleto.');
       return;
     }
     setState('loading','Abriendo sitemap','Estamos preparando la vista de solo lectura.');
     try{
-      const res=await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_public_board_snapshot`,{
-        method:'POST',
-        headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json','Accept':'application/json'},
-        body:JSON.stringify({p_token:token}),
-        cache:'no-store',
-        referrerPolicy:'no-referrer'
-      });
-      if(!res.ok)throw new Error(`No se pudo abrir el proyecto (${res.status})`);
-      let data=await res.json();
-      if(Array.isArray(data)&&data.length===1&&data[0]?.get_public_board_snapshot)data=data[0].get_public_board_snapshot;
+      const data=await requestSnapshot(currentToken);
       if(!data||!data.board){
         setState('off','Este enlace ya no está disponible','El propietario pudo haber desactivado o renovado el enlace compartido.');
         return;
       }
-      snapshot=data;
-      document.title=`${data.board.title||'Sitemap'} · SOLARE IA`;
-      titleEl.textContent=data.board.title||'Sitemap compartido';
-      applyTheme();
-      render();
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{fitAll();clearState()}));
+      applySnapshot(data,{initial:true});
+      scheduleRefresh();
     }catch(err){
       console.error(err);
       setState('error','No pudimos abrir el sitemap','Inténtalo nuevamente. Si el problema continúa, solicita un nuevo enlace al propietario.');
@@ -166,6 +231,7 @@
 
   function openSection(id){
     const s=sections().find(x=>x.id===id);if(!s)return;
+    activeSectionId=id;
     modalTitle.textContent=s.title||'Sin título';
     modalDesc.innerHTML=sanitizeHtml(s.description_html||'');
     modalMeta.innerHTML='';
@@ -180,7 +246,7 @@
     pill.append(strong,document.createTextNode(value||''));modalMeta.appendChild(pill);
   }
 
-  function closeModal(){modalBackdrop.classList.add('hidden')}
+  function closeModal(){activeSectionId=null;modalBackdrop.classList.add('hidden')}
   document.getElementById('shareModalClose').onclick=closeModal;
   modalBackdrop.addEventListener('click',e=>{if(e.target===modalBackdrop)closeModal()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
@@ -266,6 +332,9 @@
   }
 
   window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(snapshot)fitAll()},120)});
-  window.addEventListener('hashchange',()=>{snapshot=null;boardEl.innerHTML='';svg.innerHTML='';stateEl.classList.remove('hidden','is-clear');load()});
+  window.addEventListener('focus',()=>{if(snapshot)scheduleRefresh(80)});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&snapshot)scheduleRefresh(80)});
+  window.addEventListener('hashchange',()=>{stopRefresh();snapshot=null;currentToken=null;lastSnapshotSignature='';activeSectionId=null;boardEl.innerHTML='';svg.innerHTML='';stateEl.classList.remove('hidden','is-clear');load()});
+  window.addEventListener('beforeunload',stopRefresh);
   load();
 })();
