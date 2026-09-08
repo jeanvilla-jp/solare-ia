@@ -13,5 +13,8 @@
 #authView.authSimple .primaryAuth:hover{background:#0057d9!important}
 #authView.authSimple .authMsg{min-height:18px;margin:11px 0 0;text-align:center;font-size:11px;color:#dc3545}
 #authView.authSimple .authMsg.ok{color:#168153}
-#authView.authSimple .authTabs,#authView.authSimple #googleAuth,#authView.authSimple .orDivider,#authView.authSimple #nameWrap,#authView.authSimple #confirmWrap,#authView.authSimple #loginMeta,#authView.authSimple #authSwitchHint,#authView.authSimple #authLead{display:none!important}
+#authView.authSimple .authTabs,#authView.authSimple #googleAuth,#authView.authSimple .orDivider,#authView.authSimple #confirmWrap,#authView.authSimple #loginMeta,#authView.authSimple #authLead{display:none!important}
+#authView.authSimple #authSwitchHint{margin-top:14px;text-align:center;font-size:11px;color:#7b8796}
+#authView.authSimple #authSwitchHint button{border:0;background:transparent;padding:0 2px;color:#0067ff;font-size:11px;font-weight:800}
+#authView.authSimple #authSwitchHint button:hover{text-decoration:underline}
 @media(max-width:520px){#authView.authSimple{padding:16px;background:#fff}#authView.authSimple .authSimpleWrap{width:100%}#authView.authSimple .authCard{padding:22px 4px;border:0;box-shadow:none}#authView.authSimple h2{font-size:20px}}
