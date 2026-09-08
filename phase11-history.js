@@ -31,27 +31,28 @@ function boot(){ensureTrashEntry()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
 
-/* Preview bootstrap guard: do not let the external Supabase SDK keep the page loading forever. */
+/* Work-preview bootstrap: keep the Supabase SDK request on the SOLARE/Vercel origin. */
 (function(){
 'use strict';
 const head=document.head;
 if(!head||head.__solareSdkGuard)return;
 head.__solareSdkGuard=true;
 const append=head.appendChild.bind(head);
+let sdkAttempt=0;
 head.appendChild=function(node){
   if(node instanceof HTMLScriptElement&&/@supabase\/supabase-js@2/.test(node.src||'')){
+    sdkAttempt+=1;
+    node.src=`/api/supabase-sdk.js?v=2.44.4&a=${sdkAttempt}`;
     const onload=node.onload,onerror=node.onerror;
-    let settled=false,timer=null;
-    const finish=(ok,event)=>{
+    let settled=false;
+    const timer=setTimeout(()=>{
       if(settled)return;
       settled=true;
-      if(timer)clearTimeout(timer);
-      if(ok){if(typeof onload==='function')onload.call(node,event)}
-      else{try{node.remove()}catch{}if(typeof onerror==='function')onerror.call(node,event||new Event('error'))}
-    };
-    node.onload=e=>finish(true,e);
-    node.onerror=e=>finish(false,e);
-    timer=setTimeout(()=>finish(false,new Event('error')),3500);
+      try{node.remove()}catch{}
+      if(typeof onerror==='function')onerror.call(node,new Event('error'));
+    },10000);
+    node.onload=e=>{if(settled)return;settled=true;clearTimeout(timer);if(typeof onload==='function')onload.call(node,e)};
+    node.onerror=e=>{if(settled)return;settled=true;clearTimeout(timer);if(typeof onerror==='function')onerror.call(node,e)};
   }
   return append(node);
 };
