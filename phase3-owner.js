@@ -1,244 +1,44 @@
 (function(){
-  'use strict';
-
-  const SUPABASE_URL='https://oixqitkoxwoglqfugorb.supabase.co';
-  const SUPABASE_KEY='sb_publishable_g4OxrUXM9WpqLOWGdeV8Vw_6rXwoZFf';
-  const AUTH_STORAGE_KEY='sb-oixqitkoxwoglqfugorb-auth-token';
-  const nativeFetch=window.fetch.bind(window);
-  const state={boardId:null,share:null,owner:false,request:0};
-  let shareBtn=null,popover=null,statusEl=null,toggleBtn=null,linkArea=null,linkInput=null,rotateBtn=null,copyBtn=null;
-
-  function session(){
-    try{
-      const raw=localStorage.getItem(AUTH_STORAGE_KEY);
-      if(!raw)return null;
-      const parsed=JSON.parse(raw);
-      const accessToken=parsed?.access_token||parsed?.currentSession?.access_token||null;
-      const user=parsed?.user||parsed?.currentSession?.user||null;
-      if(!accessToken||!user?.id)return null;
-      return{accessToken,user};
-    }catch{return null}
-  }
-
-  function toast(message){
-    const el=document.getElementById('toast');
-    if(!el)return;
-    el.textContent=message;
-    el.classList.remove('hidden');
-    clearTimeout(el._phase3Timer);
-    el._phase3Timer=setTimeout(()=>el.classList.add('hidden'),2600);
-  }
-
-  function captureBoardFromUrl(input){
-    try{
-      const raw=typeof input==='string'?input:input?.url;
-      if(!raw)return;
-      const u=new URL(raw,location.href);
-      if(!u.pathname.endsWith('/rest/v1/boards'))return;
-      const filter=u.searchParams.get('id')||'';
-      const match=filter.match(/^eq\.([0-9a-f-]{36})$/i);
-      if(!match)return;
-      if(state.boardId===match[1])return;
-      state.boardId=match[1];
-      state.share=null;
-      state.owner=false;
-      closePopover();
-      syncOwnerState(match[1]);
-    }catch{}
-  }
-
-  window.fetch=function(input,init){
-    captureBoardFromUrl(input);
-    return nativeFetch(input,init);
-  };
-
-  async function api(path,{method='GET',body=null,prefer=''}={}){
-    const s=session();
-    if(!s)throw new Error('Tu sesión expiró. Vuelve a iniciar sesión.');
-    const headers={
-      apikey:SUPABASE_KEY,
-      Authorization:`Bearer ${s.accessToken}`,
-      Accept:'application/json'
-    };
-    if(body!==null)headers['Content-Type']='application/json';
-    if(prefer)headers.Prefer=prefer;
-    const res=await nativeFetch(`${SUPABASE_URL}${path}`,{
-      method,headers,body:body===null?undefined:JSON.stringify(body)
-    });
-    const text=await res.text();
-    let data=null;
-    if(text){try{data=JSON.parse(text)}catch{data=text}}
-    if(!res.ok){
-      const message=data?.message||data?.error_description||`Error ${res.status}`;
-      throw new Error(message);
-    }
-    return data;
-  }
-
-  function normalizeRpc(data){
-    if(Array.isArray(data))return data[0]||null;
-    return data||null;
-  }
-
-  function publicUrl(token){
-    return `${location.origin}/share.html#${token}`;
-  }
-
-  function renderShareState(){
-    if(!statusEl||!toggleBtn||!linkArea)return;
-    const active=!!state.share?.is_active;
-    statusEl.className=`phase3ShareStatus ${active?'is-active':'is-off'}`;
-    statusEl.innerHTML=`<span></span>${active?'Enlace público activo':'Enlace público desactivado'}`;
-    toggleBtn.textContent=active?'Desactivar enlace':'Activar enlace';
-    toggleBtn.classList.toggle('danger',active);
-    linkArea.classList.toggle('hidden',!active||!state.share?.token);
-    if(active&&state.share?.token)linkInput.value=publicUrl(state.share.token);
-  }
-
-  async function syncOwnerState(boardId){
-    const request=++state.request;
-    if(shareBtn)shareBtn.hidden=true;
-    const s=session();
-    if(!s||!boardId)return;
-    try{
-      const rows=await api(`/rest/v1/boards?id=eq.${encodeURIComponent(boardId)}&select=owner_id`);
-      if(request!==state.request||state.boardId!==boardId)return;
-      const ownerId=Array.isArray(rows)?rows[0]?.owner_id:null;
-      state.owner=ownerId===s.user.id;
-      if(shareBtn)shareBtn.hidden=!state.owner;
-    }catch{
-      if(shareBtn)shareBtn.hidden=true;
-    }
-  }
-
-  async function loadShare(){
-    if(!state.boardId||!state.owner)return;
-    statusEl.className='phase3ShareStatus is-loading';
-    statusEl.innerHTML='<span></span>Cargando configuración…';
-    toggleBtn.disabled=true;
-    try{
-      const rows=await api(`/rest/v1/board_shares?board_id=eq.${encodeURIComponent(state.boardId)}&select=token,is_active`);
-      state.share=Array.isArray(rows)?(rows[0]||null):null;
-      renderShareState();
-    }catch(err){
-      statusEl.className='phase3ShareStatus is-off';
-      statusEl.textContent='No se pudo cargar el enlace.';
-      toast(err.message);
-    }finally{
-      toggleBtn.disabled=false;
-    }
-  }
-
-  async function toggleShare(){
-    if(!state.boardId||!state.owner)return;
-    toggleBtn.disabled=true;
-    const active=!!state.share?.is_active;
-    try{
-      const data=await api(`/rest/v1/rpc/${active?'disable_board_share':'enable_board_share'}`,{
-        method:'POST',body:{p_board_id:state.boardId}
-      });
-      state.share=normalizeRpc(data);
-      renderShareState();
-      toast(active?'Enlace público desactivado':'Enlace público activado');
-    }catch(err){toast(err.message)}
-    finally{toggleBtn.disabled=false}
-  }
-
-  async function rotateShare(){
-    if(!state.boardId||!state.owner)return;
-    if(!confirm('El enlace anterior dejará de funcionar. ¿Generar un enlace nuevo?'))return;
-    rotateBtn.disabled=true;
-    try{
-      const data=await api('/rest/v1/rpc/rotate_board_share',{
-        method:'POST',body:{p_board_id:state.boardId}
-      });
-      state.share=normalizeRpc(data);
-      renderShareState();
-      toast('Nuevo enlace generado');
-    }catch(err){toast(err.message)}
-    finally{rotateBtn.disabled=false}
-  }
-
-  async function copyLink(){
-    const value=linkInput?.value||'';
-    if(!value)return;
-    try{
-      await navigator.clipboard.writeText(value);
-      copyBtn.textContent='Copiado';
-      setTimeout(()=>copyBtn.textContent='Copiar',1400);
-      toast('Enlace copiado');
-    }catch{
-      linkInput.focus();linkInput.select();
-      document.execCommand('copy');
-      toast('Enlace copiado');
-    }
-  }
-
-  function closePopover(){
-    if(popover)popover.classList.add('hidden');
-  }
-
-  function openPopover(){
-    if(!state.owner||!state.boardId)return;
-    popover.classList.remove('hidden');
-    loadShare();
-  }
-
-  function setup(){
-    const actions=document.querySelector('.boardTopActions');
-    if(!actions||document.getElementById('phase3ShareBtn'))return;
-
-    shareBtn=document.createElement('button');
-    shareBtn.id='phase3ShareBtn';
-    shareBtn.className='phase3ShareBtn';
-    shareBtn.type='button';
-    shareBtn.hidden=true;
-    shareBtn.innerHTML='<span>↗</span> Compartir';
-    const newPage=document.getElementById('newPage');
-    actions.insertBefore(shareBtn,newPage||actions.lastElementChild);
-
-    popover=document.createElement('section');
-    popover.id='phase3SharePopover';
-    popover.className='phase3SharePopover hidden';
-    popover.setAttribute('aria-label','Compartir proyecto');
-    popover.innerHTML=`
-      <div class="phase3ShareHead">
-        <div><strong>Compartir proyecto</strong><small>Vista pública de solo lectura</small></div>
-        <button id="phase3ShareClose" type="button" aria-label="Cerrar">×</button>
-      </div>
-      <div class="phase3ShareBody">
-        <p class="phase3ShareIntro">Cualquier persona con el enlace podrá recorrer y revisar este sitemap sin crear una cuenta.</p>
-        <div id="phase3ShareStatus" class="phase3ShareStatus is-loading"><span></span>Cargando configuración…</div>
-        <button id="phase3ShareToggle" class="phase3ShareToggle" type="button">Activar enlace</button>
-        <div id="phase3ShareLinkArea" class="phase3ShareLinkArea hidden">
-          <label>Enlace público</label>
-          <div class="phase3ShareCopyRow"><input id="phase3ShareUrl" readonly><button id="phase3CopyShare" type="button">Copiar</button></div>
-          <div class="phase3ShareFoot"><span>El visitante no podrá editar el proyecto.</span><button id="phase3RotateShare" type="button">Generar nuevo enlace</button></div>
-        </div>
-      </div>`;
-    document.body.appendChild(popover);
-
-    statusEl=document.getElementById('phase3ShareStatus');
-    toggleBtn=document.getElementById('phase3ShareToggle');
-    linkArea=document.getElementById('phase3ShareLinkArea');
-    linkInput=document.getElementById('phase3ShareUrl');
-    rotateBtn=document.getElementById('phase3RotateShare');
-    copyBtn=document.getElementById('phase3CopyShare');
-
-    shareBtn.addEventListener('click',e=>{e.stopPropagation();openPopover()});
-    document.getElementById('phase3ShareClose').onclick=closePopover;
-    toggleBtn.onclick=toggleShare;
-    rotateBtn.onclick=rotateShare;
-    copyBtn.onclick=copyLink;
-    popover.addEventListener('click',e=>e.stopPropagation());
-    document.addEventListener('click',e=>{
-      if(popover.classList.contains('hidden'))return;
-      if(e.target===shareBtn||shareBtn.contains(e.target))return;
-      closePopover();
-    });
-    document.addEventListener('keydown',e=>{if(e.key==='Escape')closePopover()});
-  }
-
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});
-  else setup();
+'use strict';
+const URL='https://oixqitkoxwoglqfugorb.supabase.co';
+const KEY='sb_publishable_g4OxrUXM9WpqLOWGdeV8Vw_6rXwoZFf';
+const STORAGE='sb-oixqitkoxwoglqfugorb-auth-token';
+const nativeFetch=window.fetch.bind(window);
+const state={boardId:null,owner:false,share:null,people:[],invites:[],request:0};
+let btn=null,panel=null,inviteForm=null,peopleHost=null,pendingHost=null,publicSelect=null,linkWrap=null,linkInput=null,copyBtn=null,rotateBtn=null;
+const $=q=>document.querySelector(q);
+function session(){try{const x=JSON.parse(localStorage.getItem(STORAGE)||'null');const accessToken=x?.access_token||x?.currentSession?.access_token;const user=x?.user||x?.currentSession?.user;return accessToken&&user?.id?{accessToken,user}:null}catch{return null}}
+function toast(m){const t=$('#toast');if(!t)return;t.textContent=m;t.classList.remove('hidden');clearTimeout(t._share);t._share=setTimeout(()=>t.classList.add('hidden'),2600)}
+function initials(v=''){return v.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'U'}
+function safeUrl(v=''){return v.replace(/["\\\n\r]/g,c=>encodeURIComponent(c))}
+function errorText(m=''){if(/user_not_registered/i.test(m))return'Ese correo todavía no tiene una cuenta confirmada en SOLARE.';if(/already_project_member/i.test(m))return'Esa persona ya tiene acceso. Puedes cambiar su permiso abajo.';if(/owner_already_has_access/i.test(m))return'El propietario ya tiene acceso total al proyecto.';if(/invalid_email/i.test(m))return'Escribe un correo válido.';if(/only_board_owner/i.test(m))return'Solo el propietario puede administrar el acceso.';return m||'No se pudo completar la operación.'}
+async function api(path,{method='GET',body,prefer}={}){const s=session();if(!s)throw new Error('Tu sesión expiró. Vuelve a iniciar sesión.');const h={apikey:KEY,Authorization:`Bearer ${s.accessToken}`,Accept:'application/json'};if(body!==undefined)h['Content-Type']='application/json';if(prefer)h.Prefer=prefer;const r=await nativeFetch(URL+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});const t=await r.text();let d=null;if(t){try{d=JSON.parse(t)}catch{d=t}}if(!r.ok)throw new Error(d?.message||d?.error_description||`Error ${r.status}`);return d}
+function first(d){return Array.isArray(d)?d[0]||null:d||null}
+function publicUrl(token){return `${location.origin}/share.html#${token}`}
+function roleLabel(r){return({owner:'Propietario',editor:'Editor',commenter:'Puede comentar',viewer:'Solo lectura',none:'Sin acceso'})[r]||'Solo lectura'}
+function detectBoard(input){try{const raw=typeof input==='string'?input:input?.url;if(!raw)return;const u=new URL(raw,location.href);if(!u.pathname.endsWith('/rest/v1/boards'))return;const m=(u.searchParams.get('id')||'').match(/^eq\.([0-9a-f-]{36})$/i);if(!m||m[1]===state.boardId)return;state.boardId=m[1];state.owner=false;state.share=null;state.people=[];state.invites=[];close();syncOwner(m[1])}catch{}}
+window.fetch=function(input,init){detectBoard(input);return nativeFetch(input,init)};
+async function syncOwner(id){const n=++state.request;if(btn)btn.hidden=true;const s=session();if(!s)return;try{const rows=await api(`/rest/v1/boards?id=eq.${encodeURIComponent(id)}&select=owner_id`);if(n!==state.request||id!==state.boardId)return;state.owner=rows?.[0]?.owner_id===s.user.id;if(btn)btn.hidden=!state.owner}catch{if(btn)btn.hidden=true}}
+function avatarNode(p){const a=document.createElement('span');a.className='shareCenterAvatar';if(p.avatar_url){a.style.backgroundImage=`url("${safeUrl(p.avatar_url)}")`}else a.textContent=initials(p.full_name||p.email);return a}
+function renderPeople(){if(!peopleHost)return;peopleHost.innerHTML='';const visible=state.people.filter(p=>p.is_owner||p.access_role!=='none');if(!visible.length){peopleHost.innerHTML='<div class="shareCenterEmpty">Solo tú tienes acceso a este proyecto.</div>';return}visible.forEach(p=>{const row=document.createElement('div');row.className='shareCenterPerson';row.appendChild(avatarNode(p));const info=document.createElement('div');info.className='shareCenterPersonInfo';const strong=document.createElement('strong');strong.textContent=p.full_name||p.email||'Usuario';const small=document.createElement('span');small.textContent=p.is_owner?'Propietario del proyecto':(p.is_team_member?'Miembro del Team':p.email||'Acceso directo');info.append(strong,small);row.appendChild(info);if(p.is_owner){const fixed=document.createElement('span');fixed.className='shareCenterFixedRole';fixed.textContent='Propietario';row.appendChild(fixed)}else{const sel=document.createElement('select');[['editor','Editor'],['commenter','Puede comentar'],['viewer','Solo lectura'],['none','Quitar acceso']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;o.selected=v===p.access_role;sel.appendChild(o)});sel.onchange=()=>changeRole(p,sel);row.appendChild(sel)}peopleHost.appendChild(row)})}
+function renderPending(){if(!pendingHost)return;pendingHost.innerHTML='';if(!state.invites.length){pendingHost.closest('.shareCenterPendingBlock')?.classList.add('hidden');return}pendingHost.closest('.shareCenterPendingBlock')?.classList.remove('hidden');state.invites.forEach(i=>{const row=document.createElement('div');row.className='shareCenterPending';const dot=document.createElement('span');dot.className='shareCenterPendingIcon';dot.textContent='✉';const info=document.createElement('div');info.innerHTML=`<strong></strong><span>Invitación pendiente · ${roleLabel(i.role)}</span>`;info.querySelector('strong').textContent=i.invitee_email;row.append(dot,info);pendingHost.appendChild(row)})}
+function renderPublic(){if(!publicSelect)return;const active=!!state.share?.is_active;publicSelect.value=active?(state.share?.public_mode||'commenter'):'off';const show=active&&state.share?.token;linkWrap.classList.toggle('hidden',!show);if(show)linkInput.value=publicUrl(state.share.token);const hint=$('#shareCenterPublicHint');if(hint)hint.textContent=!active?'Nadie podrá abrir el proyecto mediante enlace.':state.share.public_mode==='viewer'?'Cualquiera con el enlace podrá revisar el sitemap, sin comentar ni editar.':'Cualquiera con el enlace podrá revisar el sitemap y dejar comentarios.'}
+async function loadAll(){if(!state.boardId||!state.owner)return;panel.classList.add('is-loading');try{const [shares,people,invites]=await Promise.all([api(`/rest/v1/board_shares?board_id=eq.${encodeURIComponent(state.boardId)}&select=token,is_active,public_mode`),api('/rest/v1/rpc/get_board_collaborators',{method:'POST',body:{p_board_id:state.boardId}}),api(`/rest/v1/board_invitations?board_id=eq.${encodeURIComponent(state.boardId)}&status=eq.pending&select=id,invitee_email,role,status,created_at&order=created_at.desc`)]);state.share=shares?.[0]||null;state.people=Array.isArray(people)?people:[];state.invites=Array.isArray(invites)?invites:[];renderPeople();renderPending();renderPublic()}catch(e){toast(errorText(e.message))}finally{panel.classList.remove('is-loading')}}
+async function invite(e){e.preventDefault();const email=$('#shareCenterEmail').value.trim(),role=$('#shareCenterInviteRole').value,msg=$('#shareCenterInviteMsg'),submit=$('#shareCenterInviteSubmit');if(!email)return;submit.disabled=true;submit.textContent='Enviando…';msg.textContent='';msg.className='shareCenterMsg';try{await api('/rest/v1/rpc/invite_board_member_by_email',{method:'POST',body:{p_board_id:state.boardId,p_email:email,p_role:role}});$('#shareCenterEmail').value='';msg.classList.add('ok');msg.textContent='Invitación enviada. La persona deberá aceptarla desde Notificaciones.';await loadAll()}catch(err){msg.textContent=errorText(err.message)}finally{submit.disabled=false;submit.textContent='Invitar'}}
+async function changeRole(p,sel){const old=p.access_role,next=sel.value;sel.disabled=true;try{await api('/rest/v1/rpc/set_board_member_role',{method:'POST',body:{p_board_id:state.boardId,p_user_id:p.member_user_id,p_role:next}});toast(next==='none'?'Acceso retirado.':`Permiso actualizado: ${roleLabel(next)}`);await loadAll()}catch(e){sel.value=old;toast(errorText(e.message))}finally{sel.disabled=false}}
+async function changePublic(){const mode=publicSelect.value;publicSelect.disabled=true;try{if(mode==='off'){if(state.share?.is_active)state.share=first(await api('/rest/v1/rpc/disable_board_share',{method:'POST',body:{p_board_id:state.boardId}}));else state.share={...(state.share||{}),is_active:false}}else state.share=first(await api('/rest/v1/rpc/set_board_share_mode',{method:'POST',body:{p_board_id:state.boardId,p_mode:mode}}));renderPublic();toast(mode==='off'?'Enlace público desactivado':mode==='viewer'?'Enlace en solo lectura':'Enlace habilitado para comentarios')}catch(e){toast(errorText(e.message));renderPublic()}finally{publicSelect.disabled=false}}
+async function rotate(){if(!state.boardId||!confirm('El enlace anterior dejará de funcionar. ¿Generar uno nuevo?'))return;rotateBtn.disabled=true;try{state.share=first(await api('/rest/v1/rpc/rotate_board_share',{method:'POST',body:{p_board_id:state.boardId}}));renderPublic();toast('Nuevo enlace generado')}catch(e){toast(errorText(e.message))}finally{rotateBtn.disabled=false}}
+async function copy(){const v=linkInput.value;if(!v)return;try{await navigator.clipboard.writeText(v)}catch{linkInput.focus();linkInput.select();document.execCommand('copy')}copyBtn.textContent='Copiado';setTimeout(()=>copyBtn.textContent='Copiar',1200);toast('Enlace copiado')}
+function position(){if(!btn||!panel)return;const r=btn.getBoundingClientRect(),w=Math.min(520,innerWidth-20);let left=Math.max(10,Math.min(innerWidth-w-10,r.right-w)),top=r.bottom+8;if(top+Math.min(660,innerHeight-30)>innerHeight)top=Math.max(10,innerHeight-Math.min(660,innerHeight-20));panel.style.width=w+'px';panel.style.left=left+'px';panel.style.top=top+'px'}
+function open(){if(!state.owner||!state.boardId)return;position();panel.classList.remove('hidden');btn.classList.add('active');loadAll()}
+function close(){panel?.classList.add('hidden');btn?.classList.remove('active')}
+function setup(){const actions=$('#boardView .boardTopActions');if(!actions||$('#phase3ShareBtn'))return;btn=document.createElement('button');btn.id='phase3ShareBtn';btn.className='phase3ShareBtn';btn.type='button';btn.hidden=true;btn.innerHTML='<span>↗</span><b>Compartir</b>';actions.appendChild(btn);panel=document.createElement('section');panel.id='phase3SharePopover';panel.className='phase3SharePopover hidden';panel.innerHTML=`
+<header class="shareCenterHead"><div><strong>Compartir proyecto</strong><span>Administra personas, permisos y enlace público.</span></div><button id="shareCenterClose" type="button">×</button></header>
+<div class="shareCenterScroll">
+<section class="shareCenterBlock"><div class="shareCenterBlockTitle"><strong>Invitar personas</strong><span>Solo usuarios registrados en SOLARE.</span></div><form id="shareCenterInvite" class="shareCenterInvite"><input id="shareCenterEmail" type="email" placeholder="correo@empresa.com" required><select id="shareCenterInviteRole"><option value="editor">Editor</option><option value="commenter">Puede comentar</option><option value="viewer">Solo lectura</option></select><button id="shareCenterInviteSubmit" type="submit">Invitar</button></form><p id="shareCenterInviteMsg" class="shareCenterMsg"></p></section>
+<section class="shareCenterPendingBlock hidden"><div class="shareCenterSectionLabel">Invitaciones pendientes</div><div id="shareCenterPending"></div></section>
+<section class="shareCenterBlock"><div class="shareCenterBlockTitle"><strong>Personas con acceso</strong><span>El propietario siempre conserva control total.</span></div><div id="shareCenterPeople" class="shareCenterPeople"><div class="shareCenterLoading">Cargando…</div></div></section>
+<section class="shareCenterBlock shareCenterPublic"><div class="shareCenterBlockTitle"><strong>Enlace público</strong><span>Para clientes o revisores sin cuenta.</span></div><div class="shareCenterPublicRow"><div><b>Cualquiera con el enlace</b><span id="shareCenterPublicHint">Configura cómo podrán revisar el proyecto.</span></div><select id="shareCenterPublicSelect"><option value="off">Desactivado</option><option value="viewer">Solo lectura</option><option value="commenter">Puede comentar</option></select></div><div id="shareCenterLinkWrap" class="shareCenterLinkWrap hidden"><div class="shareCenterCopy"><input id="shareCenterUrl" readonly><button id="shareCenterCopyBtn" type="button">Copiar</button></div><button id="shareCenterRotate" class="shareCenterRotate" type="button">Generar un enlace nuevo</button></div><div class="shareCenterSafety"><span>🔒</span><p><b>La edición nunca se habilita por enlace público.</b><br>Para editar, invita a una persona registrada como Editor.</p></div></section>
+</div>`;document.body.appendChild(panel);inviteForm=$('#shareCenterInvite');peopleHost=$('#shareCenterPeople');pendingHost=$('#shareCenterPending');publicSelect=$('#shareCenterPublicSelect');linkWrap=$('#shareCenterLinkWrap');linkInput=$('#shareCenterUrl');copyBtn=$('#shareCenterCopyBtn');rotateBtn=$('#shareCenterRotate');btn.onclick=e=>{e.stopPropagation();panel.classList.contains('hidden')?open():close()};$('#shareCenterClose').onclick=close;inviteForm.onsubmit=invite;publicSelect.onchange=changePublic;copyBtn.onclick=copy;rotateBtn.onclick=rotate;panel.onclick=e=>e.stopPropagation();document.addEventListener('click',close);document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});window.addEventListener('resize',()=>{if(!panel.classList.contains('hidden'))position()})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
 })();
