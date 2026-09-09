@@ -1,4 +1,4 @@
-div id="backlinks" class="backlinks"><div class="empty">Las conexiones de esta sección aparecerán aquí.</div></div></div>
+cklinks"><div class="empty">Las conexiones de esta sección aparecerán aquí.</div></div></div>
         <div class="block"><div class="bh">▢ Discusión</div><div class="commentBox"><input id="comment" placeholder="Escribe un comentario…" /><button id="send">Enviar</button></div><div id="comments" class="comments"></div></div>
       </div>
       <aside class="modalSide">
@@ -189,4 +189,4 @@ supabase.auth.onAuthStateChange(async(event,session)=>{
   }
   if((event==='SIGNED_IN'||event==='TOKEN_REFRESHED')&&session?.user){
     // SIGNED_IN can fire again on refresh; only hydrate when auth/dashboard state needs it.
-    if(!currentUser||currentUser.id!==session.user.id||!authView.clas
+    if(!currentUser||currentUser.id!==session.user.id||!authView.classList.contains('hidden')) await hyd

@@ -1,4 +1,4 @@
-n;margin-bottom:10px;font-size:12px;color:#182434}
+font-size:12px;color:#182434}
 .themePopHead button{border:0;background:transparent;font-size:16px;color:#8a919c;cursor:pointer}
 .themeRow{display:flex;align-items:center;justify-content:space-between;margin:9px 0;font-size:11px;color:#4b5563}
 .themeRow input[type=color]{width:34px;height:26px;border:1px solid #e3e8ee;border-radius:6px;padding:0;background:none}
@@ -126,4 +126,4 @@ n;margin-bottom:10px;font-size:12px;color:#182434}
         <div class="mtop"><input id="mtitle" class="mtitle" /><button id="modalClose" class="closeModal" aria-label="Cerrar">×</button></div>
         <div class="editbar"><button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button><button data-cmd="insertUnorderedList">•≡</button><button data-cmd="insertOrderedList">1≡</button></div>
         <div id="desc" class="desc" contenteditable="true"></div>
-        <div class="block"><div class="bh">↩ Backlinks <span id="backlinkCount" class="bcount">0</span></div><
+        <div class="block"><div class="bh">↩ Backlinks <span id="backlinkCount" class="bcount">0</span></div><div id="backlinks" class="ba
