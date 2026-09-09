@@ -1,4 +1,4 @@
-ad{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:12px;color:#182434}
+;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:12px;color:#182434}
 .themePopHead button{border:0;background:transparent;font-size:16px;color:#8a919c;cursor:pointer}
 .themeRow{display:flex;align-items:center;justify-content:space-between;margin:9px 0;font-size:11px;color:#4b5563}
 .themeRow input[type=color]{width:34px;height:26px;border:1px solid #e3e8ee;border-radius:6px;padding:0;background:none}
@@ -117,10 +117,7 @@ ad{display:flex;align-items:center;justify-content:space-between;margin-bottom:1
     <div class="themeRow"><span>Acento</span><input id="themeAccent" type="color" value="#8b5cf6"></div>
     <div class="themeRow"><span>Fondo del canvas</span><input id="themeCanvas" type="color" value="#ffffff"></div>
     <div class="themePresets">
-      <button data-preset="solare" class="active">SOLARE</button>
-      <button data-preset="ocean">Océano</button>
-      <button data-preset="violet">Violeta</button>
-      <button data-preset="sunset">Cálido</button>
+      <button data-preset="solare" class="active">SOLARE</button><button data-preset="ocean">Océano</button><button data-preset="violet">Violeta</button><button data-preset="sunset">Cálido</button>
     </div>
   </div>
   <div id="backdrop" class="backdrop hidden">
@@ -129,4 +126,4 @@ ad{display:flex;align-items:center;justify-content:space-between;margin-bottom:1
         <div class="mtop"><input id="mtitle" class="mtitle" /><button id="modalClose" class="closeModal" aria-label="Cerrar">×</button></div>
         <div class="editbar"><button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button><button data-cmd="insertUnorderedList">•≡</button><button data-cmd="insertOrderedList">1≡</button></div>
         <div id="desc" class="desc" contenteditable="true"></div>
-     
+        <div class="block"><div class="bh">↩ B

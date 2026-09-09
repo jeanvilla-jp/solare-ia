@@ -1,4 +1,4 @@
-   <div class="block"><div class="bh">↩ Backlinks <span id="backlinkCount" class="bcount">0</span></div><div id="backlinks" class="backlinks"><div class="empty">Las conexiones de esta sección aparecerán aquí.</div></div></div>
+acklinks <span id="backlinkCount" class="bcount">0</span></div><div id="backlinks" class="backlinks"><div class="empty">Las conexiones de esta sección aparecerán aquí.</div></div></div>
         <div class="block"><div class="bh">▢ Discusión</div><div class="commentBox"><input id="comment" placeholder="Escribe un comentario…" /><button id="send">Enviar</button></div><div id="comments" class="comments"></div></div>
       </div>
       <aside class="modalSide">
@@ -188,4 +188,4 @@ supabase.auth.onAuthStateChange(async(event,session)=>{
     return;
   }
   if((event==='SIGNED_IN'||event==='TOKEN_REFRESHED')&&session?.user){
-    // SIGNED_IN can fire again on r
+    // SIGNED_IN can fire again on refresh; only hydrate when auth/dashboard state
