@@ -187,3 +187,12 @@ function bind(){
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
 })();
+
+(function loadSafeSectionImages(){
+  if(document.querySelector('script[data-solare-safe-images]'))return;
+  const s=document.createElement('script');
+  s.src='./phase12-image-safe.js?v=20260909a';
+  s.defer=true;
+  s.dataset.solareSafeImages='1';
+  document.head.appendChild(s);
+})();
