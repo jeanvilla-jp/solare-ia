@@ -1,0 +1,30 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Recuperar BANNER</title><style>body{font-family:Inter,system-ui,sans-serif;background:#f6f7f9;color:#111827;display:grid;place-items:center;min-height:100vh;margin:0}.card{width:min(560px,calc(100vw - 32px));background:#fff;border:1px solid #e5e7eb;padding:28px;box-shadow:0 18px 50px rgba(17,24,39,.08)}h1{font-size:22px;margin:0 0 10px}p{color:#6b7280;line-height:1.6}.ok{color:#047857}.err{color:#b91c1c}</style></head><body><div class="card"><h1>Recuperando BANNER…</h1><p id="msg">Validando tu sesión de SOLARE.</p></div><script>
+(async()=>{
+const SUPABASE_URL='https://oixqitkoxwoglqfugorb.supabase.co';
+const SUPABASE_KEY='sb_publishable_g4OxrUXM9WpqLOWGdeV8Vw_6rXwoZFf';
+const SECTION_ID='6d049fca-f4b2-471f-a5cd-3dc28c3d4dad';
+const msg=document.getElementById('msg');
+function set(text,cls=''){msg.textContent=text;msg.className=cls}
+function getToken(){try{const raw=localStorage.getItem('sb-oixqitkoxwoglqfugorb-auth-token');if(!raw)return null;const v=JSON.parse(raw);return v?.access_token||v?.currentSession?.access_token||v?.session?.access_token||null}catch(_e){return null}}
+const token=getToken();if(!token){set('No encuentro tu sesión activa. Abre esta página desde el mismo navegador donde tienes SOLARE iniciado.','err');return}
+const headers={apikey:SUPABASE_KEY,Authorization:`Bearer ${token}`,'Content-Type':'application/json'};
+try{
+  const check=await fetch(`${SUPABASE_URL}/rest/v1/sections?id=eq.${SECTION_ID}&select=id`,{headers});
+  if(!check.ok)throw new Error(`No se pudo validar la sección (${check.status}).`);
+  const existing=await check.json();
+  if(existing.length){set('BANNER ya existe. No se cambió nada más.','ok');return}
+  const payload={
+    id:SECTION_ID,
+    page_id:'0832b134-f6d5-410d-b9cb-3e1ae741ba4e',
+    title:'BANNER',
+    description_html:`\n\n\n<span data-whi-clipboard="{:hiccup [[:p {:order [1]} &quot;Banner o video&quot;] [:ul {:order [1]} &quot;Propuesta de valor&quot;] [:ul {:order [1]} &quot;Breve descripción&quot;] [:ul {:order [1]} &quot;CTA: CONOCE MAS&quot;] [:p {:order [1]} &quot;EJEMPLO:&quot;]], :file-id #uuid &quot;e595e8c0-e2e1-4195-a73b-05cc18ea006c&quot;}\n"></span><p><b>Banner o video</b></p><ul><li>Propuesta de valor</li><li>Breve descripción</li><li><b>CTA: CONOCE MAS</b></li></ul><p><b>EJEMPLO:</b></p><p><img src="https://oixqitkoxwoglqfugorb.supabase.co/storage/v1/object/public/section-images/9aa3ef50-7158-4ea1-8d10-a306c4578b99/6d049fca-f4b2-471f-a5cd-3dc28c3d4dad/1788973799919-2dc9ba06-939f-40f9-9a62-21f7b5877af1.png" alt="" draggable="false" data-solare-width="645" style="width: 645px; height: auto; max-width: 100%;"><b></b></p><p><b><img src="https://oixqitkoxwoglqfugorb.supabase.co/storage/v1/object/public/section-images/9aa3ef50-7158-4ea1-8d10-a306c4578b99/6d049fca-f4b2-471f-a5cd-3dc28c3d4dad/1788973928530-d7ee104d-488b-4f3e-ab6b-2026bda93ac9.png" alt="" draggable="false" data-solare-width="520" style="width: 520px; height: auto; max-width: 100%;"><br><br></b></p><p><br></p>`,
+    assignee:'Jean Villaseca',
+    color:'#14b8a6',position:0,starred:false,watching:false,
+    created_at:'2026-09-08T20:23:00.230599+00:00',updated_at:'2026-09-09T17:12:32.376294+00:00'
+  };
+  const res=await fetch(`${SUPABASE_URL}/rest/v1/sections`,{method:'POST',headers:{...headers,Prefer:'return=representation'},body:JSON.stringify(payload)});
+  if(!res.ok){let detail='';try{detail=(await res.json())?.message||''}catch(_e){}throw new Error(detail||`No se pudo recuperar BANNER (${res.status}).`)}
+  set('BANNER recuperado. No se modificó ninguna otra sección.','ok');
+}catch(err){set(err?.message||'No se pudo recuperar BANNER.','err')}
+})();
+</script></body></html>
