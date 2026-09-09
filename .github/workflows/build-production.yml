@@ -6,7 +6,7 @@ on:
     paths:
       - 'index.html'
       - 'app.js'
-      - 'phase16-auth-stability.js'
+      - 'phase17-auth-runtime.js'
       - 'phase4-owner.js'
       - 'phase8-account-stable.js'
       - 'api/supabase-sdk.js'
@@ -29,23 +29,25 @@ jobs:
         shell: bash
         run: |
           node --check app.js
-          node --check phase16-auth-stability.js
+          node --check phase17-auth-runtime.js
           node --check phase4-owner.js
           node --check phase8-account-stable.js
           node --check api/supabase-sdk.js
           node --check netlify/functions/supabase-sdk.js
-      - name: Validate deterministic auth wiring
+      - name: Validate isolated auth wiring
         shell: bash
         run: |
-          grep -q 'phase16-auth-stability.js?v=20260908-direct3' index.html
-          grep -q '/api/supabase-sdk.js' phase16-auth-stability.js
-          grep -q '__solareSharedClientInstalled' phase16-auth-stability.js
-          grep -q 'onAuthStateChange' phase16-auth-stability.js
-          grep -q 'directPasswordLogin' phase16-auth-stability.js
-          grep -q '/auth/v1/token?grant_type=password' phase16-auth-stability.js
-          grep -q 'localStorage.setItem' phase16-auth-stability.js
-          grep -q 'location.replace' phase16-auth-stability.js
-          ! grep -q 'setSession(' phase16-auth-stability.js
+          grep -q 'phase17-auth-runtime.js?v=20260908-rest1' index.html
+          ! grep -q 'phase16-auth-stability.js' index.html
+          grep -q '/api/supabase-sdk.js' phase17-auth-runtime.js
+          grep -q '__solareRestClientInstalled' phase17-auth-runtime.js
+          grep -q '/auth/v1/token?grant_type=password' phase17-auth-runtime.js
+          grep -q 'localStorage.setItem' phase17-auth-runtime.js
+          grep -q 'persistSession:false' phase17-auth-runtime.js
+          grep -q 'autoRefreshToken:false' phase17-auth-runtime.js
+          grep -q 'detectSessionInUrl:false' phase17-auth-runtime.js
+          grep -q 'location.replace' phase17-auth-runtime.js
+          ! grep -q 'setSession(' phase17-auth-runtime.js
           ! grep -q 'maintenance.html' vercel.json
           grep -q '"@supabase/supabase-js": "2.44.4"' package.json
       - name: Validate Netlify compatibility
