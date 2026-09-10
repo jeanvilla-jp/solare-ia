@@ -1,0 +1,8 @@
+/* Keep the page context menu above multiselect frames, connector overlays and canvas UI. */
+#menu.menu{
+  z-index:180!important;
+  isolation:isolate;
+}
+#menu.menu:not(.hidden){
+  pointer-events:auto;
+}
