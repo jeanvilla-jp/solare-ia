@@ -89,3 +89,11 @@ function bind(){
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
 })();
+
+(function(){
+  if(document.querySelector('script[data-solare-manual-page-connectors]'))return;
+  const s=document.createElement('script');
+  s.src='./phase12-manual-page-connectors.js?v=20260910a';
+  s.dataset.solareManualPageConnectors='1';
+  document.head.appendChild(s);
+})();
