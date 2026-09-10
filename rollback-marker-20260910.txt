@@ -1,0 +1,1 @@
+Rollback marker: restored stable pre-connector-layering code to recover canvas/window movement. No runtime imports reference this file.
