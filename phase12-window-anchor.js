@@ -97,3 +97,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   s.dataset.solareManualPageConnectors='1';
   document.head.appendChild(s);
 })();
+
+(function(){
+  if(document.querySelector('script[data-solare-whimsical-bridge]'))return;
+  const s=document.createElement('script');
+  s.src='./phase12-whimsical-bridge.js?v=20260910a';
+  s.dataset.solareWhimsicalBridge='1';
+  document.head.appendChild(s);
+})();
