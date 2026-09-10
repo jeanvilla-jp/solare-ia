@@ -1,5 +1,4 @@
-2434}
-.themePopHead button{border:0;background:transparent;font-size:16px;color:#8a919c;cursor:pointer}
+border:0;background:transparent;font-size:16px;color:#8a919c;cursor:pointer}
 .themeRow{display:flex;align-items:center;justify-content:space-between;margin:9px 0;font-size:11px;color:#4b5563}
 .themeRow input[type=color]{width:34px;height:26px;border:1px solid #e3e8ee;border-radius:6px;padding:0;background:none}
 .themePresets{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:12px}
@@ -46,6 +45,7 @@
 <link rel="stylesheet" href="./phase10-comments.css?v=20260908-commentsync1">
 <link rel="stylesheet" href="./phase11-history.css?v=20260908c">
 <link rel="stylesheet" href="./phase12-ux.css?v=20260908c">
+<link rel="stylesheet" href="./phase12-menu-layer.css?v=20260910a">
 </head><body>
 
 <section id="authView" class="authSimple">
@@ -126,4 +126,4 @@
         <div class="mtop"><input id="mtitle" class="mtitle" /><button id="modalClose" class="closeModal" aria-label="Cerrar">×</button></div>
         <div class="editbar"><button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button><button data-cmd="insertUnorderedList">•≡</button><button data-cmd="insertOrderedList">1≡</button></div>
         <div id="desc" class="desc" contenteditable="true"></div>
-        <div class="block"><div class="bh">↩ Backlinks <span id="backlinkCount" class="bcount">0</span></div><div id="backlinks" class="backlinks"><div class="empty">Las 
+        <div class="block"><div class="bh">↩ Backlinks <span id="backlinkCount" class="bcount">0</span></div><div id="backlinks" class="ba
