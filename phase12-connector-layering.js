@@ -28,7 +28,7 @@ function sourceIsVertical(path){
     return Math.abs(b.y-a.y)>=Math.abs(b.x-a.x);
   }catch(_e){return false}
 }
-function signature(svg,paths,bg){
+function signature(paths,bg){
   return bg+'|'+paths.map(p=>[
     p.getAttribute('data-id')||'',
     p.getAttribute('d')||'',
@@ -43,13 +43,14 @@ function makeClone(path,kind,bg){
   clone.style.pointerEvents='none';
   if(kind==='under'){
     clone.removeAttribute('marker-end');
-    clone.classList.remove('selected');
-    clone.setAttribute('stroke',bg);
+    clone.classList.remove('spc-path','selected');
+    clone.classList.add('spc-layer-underlay');
     const sw=parseFloat(getComputedStyle(path).strokeWidth)||2.4;
-    clone.setAttribute('stroke-width',String(sw+4));
-    clone.setAttribute('stroke-linecap','round');
-    clone.setAttribute('stroke-linejoin','round');
-    clone.setAttribute('fill','none');
+    clone.style.stroke=bg;
+    clone.style.strokeWidth=`${sw+4}px`;
+    clone.style.strokeLinecap='round';
+    clone.style.strokeLinejoin='round';
+    clone.style.fill='none';
     clone.style.filter='none';
   }
   return clone;
@@ -61,7 +62,7 @@ function rebuild(){
   if(!svg)return;
   const paths=originalPaths(svg);
   const bg=canvasColor();
-  const sig=signature(svg,paths,bg);
+  const sig=signature(paths,bg);
   const existing=$('#solareConnectorPriorityLayer',svg);
   if(sig===lastSignature&&existing)return;
   lastSignature=sig;
@@ -76,9 +77,9 @@ function rebuild(){
   const vertical=[];
   for(const path of paths)(sourceIsVertical(path)?vertical:horizontal).push(path);
 
-  // Paint horizontal source connectors first, then vertical source connectors.
-  // Each clone gets a slim canvas-colored underlay so the top connector reads
-  // clearly at crossings without changing the saved route or hit area.
+  // Horizontal source connectors are painted first. Vertical source connectors
+  // are painted last, so a branch coming down from a window stays visually on top.
+  // A slim canvas-colored underlay creates a clean bridge at the crossing only.
   for(const path of [...horizontal,...vertical]){
     layer.appendChild(makeClone(path,'under',bg));
     layer.appendChild(makeClone(path,'over',bg));
@@ -92,7 +93,7 @@ function attach(){
   observer?.disconnect();
   observedSvg=svg;
   observer=new MutationObserver(schedule);
-  observer.observe(svg,{childList:true,subtree:false,attributes:true,attributeFilter:['d','class','marker-end']});
+  observer.observe(svg,{childList:true,subtree:false});
   lastSignature='';
   schedule();
 }
