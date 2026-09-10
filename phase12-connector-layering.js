@@ -4,8 +4,8 @@
 const NS='http://www.w3.org/2000/svg';
 let observedSvg=null;
 let observer=null;
-let raf=0;
-let lastSignature='';
+let rootObserver=null;
+let applying=false;
 
 function $(q,r=document){return r.querySelector(q)}
 function boardOpen(){const v=$('#boardView');return !!v&&!v.classList.contains('hidden')}
@@ -18,94 +18,95 @@ function canvasColor(){
   }
   return '#ffffff';
 }
-function originalPaths(svg){return [...svg.querySelectorAll(':scope > path.spc-path')].filter(p=>!p.classList.contains('spc-layer-clone'))}
+function originalPaths(svg){
+  return [...svg.querySelectorAll(':scope > path.spc-path')]
+    .filter(p=>!p.classList.contains('spc-priority-underlay'));
+}
 function sourceIsVertical(path){
   try{
     const len=path.getTotalLength();
     if(!len)return false;
     const a=path.getPointAtLength(0);
-    const b=path.getPointAtLength(Math.min(28,Math.max(8,len*.08)));
+    const b=path.getPointAtLength(Math.min(30,Math.max(10,len*.08)));
     return Math.abs(b.y-a.y)>=Math.abs(b.x-a.x);
   }catch(_e){return false}
 }
-function signature(paths,bg){
-  return bg+'|'+paths.map(p=>[
-    p.getAttribute('data-id')||'',
-    p.getAttribute('d')||'',
-    p.getAttribute('class')||'',
-    p.getAttribute('marker-end')||''
-  ].join('~')).join('||');
-}
-function makeClone(path,kind,bg){
+function underlayFor(path,bg){
   const clone=path.cloneNode(false);
-  clone.classList.add('spc-layer-clone');
   clone.removeAttribute('data-id');
+  clone.removeAttribute('marker-end');
+  clone.classList.remove('spc-path','selected');
+  clone.classList.add('spc-priority-underlay');
+  const sw=parseFloat(getComputedStyle(path).strokeWidth)||2.4;
   clone.style.pointerEvents='none';
-  if(kind==='under'){
-    clone.removeAttribute('marker-end');
-    clone.classList.remove('spc-path','selected');
-    clone.classList.add('spc-layer-underlay');
-    const sw=parseFloat(getComputedStyle(path).strokeWidth)||2.4;
-    clone.style.stroke=bg;
-    clone.style.strokeWidth=`${sw+4}px`;
-    clone.style.strokeLinecap='round';
-    clone.style.strokeLinejoin='round';
-    clone.style.fill='none';
-    clone.style.filter='none';
-  }
+  clone.style.fill='none';
+  clone.style.stroke=bg;
+  clone.style.strokeWidth=`${sw+3.4}px`;
+  clone.style.strokeLinecap='round';
+  clone.style.strokeLinejoin='round';
+  clone.style.filter='none';
   return clone;
 }
-function rebuild(){
-  raf=0;
-  if(!boardOpen())return;
+function reconnectObserver(svg){
+  if(!observer)return;
+  observer.observe(svg,{childList:true,subtree:false});
+}
+function applyPriority(){
   const svg=$('#solarePageConnections');
-  if(!svg)return;
+  if(!svg||!boardOpen()||applying)return;
   const paths=originalPaths(svg);
-  const bg=canvasColor();
-  const sig=signature(paths,bg);
-  const existing=$('#solareConnectorPriorityLayer',svg);
-  if(sig===lastSignature&&existing)return;
-  lastSignature=sig;
-  existing?.remove();
   if(!paths.length)return;
 
-  const layer=document.createElementNS(NS,'g');
-  layer.id='solareConnectorPriorityLayer';
-  layer.setAttribute('pointer-events','none');
+  applying=true;
+  observer?.disconnect();
+  try{
+    // Remove the previous experimental layer and any stale helper paths.
+    $('#solareConnectorPriorityLayer',svg)?.remove();
+    svg.querySelectorAll(':scope > .spc-layer-clone,:scope > .spc-priority-underlay').forEach(el=>el.remove());
 
-  const horizontal=[];
-  const vertical=[];
-  for(const path of paths)(sourceIsVertical(path)?vertical:horizontal).push(path);
+    const horizontal=[];
+    const vertical=[];
+    for(const path of paths)(sourceIsVertical(path)?vertical:horizontal).push(path);
 
-  // Horizontal source connectors are painted first. Vertical source connectors
-  // are painted last, so a branch coming down from a window stays visually on top.
-  // A slim canvas-colored underlay creates a clean bridge at the crossing only.
-  for(const path of [...horizontal,...vertical]){
-    layer.appendChild(makeClone(path,'under',bg));
-    layer.appendChild(makeClone(path,'over',bg));
+    // SVG paint order follows DOM order. Draw horizontal connectors first.
+    horizontal.forEach(path=>svg.appendChild(path));
+
+    // Then draw vertical source branches with a small canvas-colored underlay.
+    // This makes the branch coming from the parent window visually cross OVER
+    // horizontal lines instead of being cut by them.
+    const bg=canvasColor();
+    vertical.forEach(path=>{
+      svg.appendChild(underlayFor(path,bg));
+      svg.appendChild(path);
+    });
+
+    // Editing UI must always stay above connector strokes.
+    svg.querySelectorAll(':scope > .spc-preview,:scope > .spc-segment-handle').forEach(el=>svg.appendChild(el));
+  }finally{
+    reconnectObserver(svg);
+    applying=false;
   }
-  svg.appendChild(layer);
 }
-function schedule(){if(raf)return;raf=requestAnimationFrame(rebuild)}
 function attach(){
   const svg=$('#solarePageConnections');
-  if(!svg||svg===observedSvg)return;
-  observer?.disconnect();
-  observedSvg=svg;
-  observer=new MutationObserver(schedule);
-  observer.observe(svg,{childList:true,subtree:false});
-  lastSignature='';
-  schedule();
+  if(!svg)return;
+  if(svg!==observedSvg){
+    observer?.disconnect();
+    observedSvg=svg;
+    observer=new MutationObserver(()=>{
+      // MutationObserver runs before paint, so the priority order is applied
+      // in the same render cycle and does not visibly flash between states.
+      applyPriority();
+    });
+    reconnectObserver(svg);
+  }
+  applyPriority();
 }
 function bind(){
   const root=$('#view')||document.body;
-  new MutationObserver(()=>{attach();schedule()}).observe(root,{childList:true,subtree:true});
-  window.addEventListener('resize',schedule);
-  document.addEventListener('pointermove',schedule,{passive:true});
-  document.addEventListener('pointerup',schedule,true);
-  document.addEventListener('wheel',schedule,{passive:true});
-  setInterval(()=>{attach();schedule()},900);
-  attach();schedule();
+  rootObserver=new MutationObserver(()=>attach());
+  rootObserver.observe(root,{childList:true,subtree:true});
+  attach();
 }
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
