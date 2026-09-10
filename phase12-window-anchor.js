@@ -113,3 +113,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   s.dataset.solareWhimsicalBridge='1';
   document.head.appendChild(s);
 })();
+
+(function(){
+  if(document.querySelector('script[data-solare-connector-layering]'))return;
+  const s=document.createElement('script');
+  s.src='./phase12-connector-layering.js?v=20260910a';
+  s.dataset.solareConnectorLayering='1';
+  document.head.appendChild(s);
+})();
