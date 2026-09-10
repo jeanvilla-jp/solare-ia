@@ -99,6 +99,14 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 
 (function(){
+  if(document.querySelector('script[data-solare-whimsical-native-v2]'))return;
+  const s=document.createElement('script');
+  s.src='./phase12-whimsical-native-v2.js?v=20260910b';
+  s.dataset.solareWhimsicalNativeV2='1';
+  document.head.appendChild(s);
+})();
+
+(function(){
   if(document.querySelector('script[data-solare-whimsical-bridge]'))return;
   const s=document.createElement('script');
   s.src='./phase12-whimsical-bridge.js?v=20260910a';
