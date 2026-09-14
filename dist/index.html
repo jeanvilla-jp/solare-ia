@@ -442,7 +442,7 @@ $('#backDash').onclick=async()=>{if(currentSection)await closeModal();S=null;cur
 
 /* BOARD RENDER */
 function renderBoard(){if(!S)return;$('#boardName').value=S.title;view.style.transform=`translate(${S.cam.x}px,${S.cam.y}px) scale(${S.cam.z})`;$('#ztext').textContent=Math.round(S.cam.z*100)+'%';board.innerHTML='';S.pages.forEach((p,i)=>{p.index=i+1;board.appendChild(pageEl(p))});(S.notes||[]).forEach(n=>board.appendChild(noteEl(n)));applyTheme();$$('.tool[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===tool));linkHint.classList.toggle('hidden',tool!=='connect');requestAnimationFrame(renderConnections);if(currentSection&&!backdrop.classList.contains('hidden'))fillModal()}
-function pageEl(p){const el=document.createElement('div');el.className='window';el.dataset.id=p.id;el.style.left=p.x+'px';el.style.top=p.y+'px';const t=document.createElement('div');t.className='titlebar';t.style.background=p.color;t.innerHTML='<span class="windowIndex"></span><span class="wtitle"></span><button class="more">•••</button>';t.querySelector('.windowIndex').textContent=String(p.index).padStart(2,'0');t.querySelector('.wtitle').textContent=p.title;t.querySelector('.wtitle').ondblclick=e=>{e.stopPropagation();editPageTitle(p.id)};t.onpointerdown=e=>startPageDrag(e,p.id);t.querySelector('.more').onpointerdown=e=>e.stopPropagation();t.querySelector('.more').onclick=e=>openMenu(e,p);const m=document.createElement('div');m.className='module';m.innerHTML=`<div class="mhead"><span class="moduleIcon">▦</span><span class="mlabelWrap"><span class="mlabel">MÓDULO</span><span class="mcount">${p.sections.length} ${p.sections.length===1?'sección':'secciones'}</span></span><button class="addsec">＋</button></div><div class="rows"></div>`;m.querySelector('.addsec').onclick=()=>addSection(p.id);const rows=m.querySelector('.rows');p.sections.sort((a,b)=>a.position-b.position).forEach((s,i)=>rows.appendChild(sectionRow(p,s,i)));el.append(t,m);return el}
+function pageEl(p){const el=document.createElement('div');el.className='window';el.dataset.id=p.id;el.style.left=p.x+'px';el.style.top=p.y+'px';const t=document.createElement('div');t.className='titlebar';t.style.background=p.color;t.innerHTML='<span class="windowIndex"></span><span class="wtitle"></span><button class="more">•••</button>';t.querySelector('.windowIndex').textContent=String(p.index).padStart(2,'0');t.querySelector('.wtitle').textContent=p.title;t.querySelector('.wtitle').ondblclick=e=>{e.stopPropagation();editPageTitle(p.id)};t.onpointerdown=e=>startPageDrag(e,p.id);t.querySelector('.more').onpointerdown=e=>e.stopPropagation();t.querySelector('.more').onclick=e=>openMenu(e,p);const m=document.createElement('div');m.className='module';m.innerHTML=`<div class="mhead"><span class="moduleIcon">▦</span><span class="mlabelWrap"><span class="mlabel">MÓDULO</span><span class="mcount">${p.sections.length} ${p.sections.length===1?'sección':'secciones'}</span></span><button class="addsec">＋</button></div><div class="rows"></div>`;m.querySelector('.addsec').onclick=()=>addSection(p.id);const rows=m.querySelector('.rows');p.sections.slice().sort((a,b)=>(a.position??0)-(b.position??0)).forEach((s,i)=>rows.appendChild(sectionRow(p,s,i)));el.append(t,m);return el}
 function sectionRow(p,s,i){const r=document.createElement('div');r.className='row'+(linkSource===s.id?' link-source':'');r.dataset.sid=s.id;r.innerHTML='<span class="dots" title="Arrastra para reordenar">⠿</span><span class="rdot"></span><span class="rtitle"></span><span class="reorder"><button class="up">↑</button><button class="down">↓</button></span><span class="person">○</span>';r.querySelector('.rdot').style.background=s.color;r.querySelector('.rtitle').textContent=s.title;const up=r.querySelector('.up'),dn=r.querySelector('.down');up.disabled=i===0;dn.disabled=i===p.sections.length-1;up.onclick=e=>{e.stopPropagation();moveSection(p.id,s.id,-1)};dn.onclick=e=>{e.stopPropagation();moveSection(p.id,s.id,1)};r.onclick=e=>{e.stopPropagation();if(e.target.closest('.edit,.reorder,.dots'))return;if(tool==='connect'){handleLinkClick(s.id);return}openSection(s.id)};r.querySelector('.rtitle').ondblclick=e=>{e.stopPropagation();editSectionTitle(s.id)};const h=r.querySelector('.dots');h.draggable=true;h.ondragstart=e=>{sectionDrag={pid:p.id,sid:s.id};r.classList.add('moving');e.dataTransfer.setData('text/plain',s.id)};h.ondragend=()=>{sectionDrag=null;r.classList.remove('moving')};r.ondragover=e=>{if(sectionDrag?.pid===p.id)e.preventDefault()};r.ondrop=e=>{if(sectionDrag?.pid!==p.id)return;e.preventDefault();reorderDrop(p.id,sectionDrag.sid,s.id);sectionDrag=null};return r}
 
 /* HISTORY - current session */
@@ -463,9 +463,40 @@ async function duplicatePage(p){pushHistory();setSync('Guardando…');const{data
 
 /* SECTION CRUD */
 async function addSection(pid){const p=findPage(pid);if(!p)return;pushHistory();const pos=p.sections.length;const{data,error}=await supabase.from('sections').insert({page_id:pid,title:'Nueva sección',assignee:profileName,color:'#1ba7d8',position:pos}).select().single();if(error){toast(error.message);return}const s=dbSectionToState({...data,tags:[],comments:[],activity:[]});p.sections.push(s);await logActivity(s.id,'Sección creada');renderBoard();requestAnimationFrame(()=>editSectionTitle(s.id))}
-async function persistPositions(p){setSync('Guardando…');await Promise.all(p.sections.map((s,i)=>{s.position=i;return supabase.from('sections').update({position:i}).eq('id',s.id)}));setSync('Guardado')}
-async function moveSection(pid,sid,d){const p=findPage(pid),i=p?.sections.findIndex(x=>x.id===sid),j=i+d;if(!p||i<0||j<0||j>=p.sections.length)return;pushHistory();const[x]=p.sections.splice(i,1);p.sections.splice(j,0,x);renderBoard();await persistPositions(p)}
-async function reorderDrop(pid,fromId,toId){if(fromId===toId)return;const p=findPage(pid),from=p?.sections.findIndex(x=>x.id===fromId),to=p?.sections.findIndex(x=>x.id===toId);if(!p||from<0||to<0)return;pushHistory();const[x]=p.sections.splice(from,1);p.sections.splice(to,0,x);renderBoard();await persistPositions(p)}
+let sectionOrderQueue=Promise.resolve();
+function normalizeSectionPositions(p){p.sections.forEach((s,i)=>{s.position=i})}
+function queueSectionOrder(task){const run=sectionOrderQueue.then(task,task);sectionOrderQueue=run.catch(()=>{});return run}
+async function persistPositions(p){
+  setSync('Guardando…');
+  normalizeSectionPositions(p);
+  const results=await Promise.all(p.sections.map((s,i)=>supabase.from('sections').update({position:i}).eq('id',s.id).select('id').single()));
+  const failed=results.find(r=>r?.error||!r?.data?.id);
+  if(failed){setSync('Error al guardar');toast('No se pudo guardar el nuevo orden');return false}
+  setSync('Guardado');return true
+}
+function moveSection(pid,sid,d){return queueSectionOrder(async()=>{
+  const p=findPage(pid),i=p?.sections.findIndex(x=>x.id===sid),j=i+d;
+  if(!p||i<0||j<0||j>=p.sections.length)return false;
+  pushHistory();
+  const previous=p.sections.slice();
+  const[x]=p.sections.splice(i,1);p.sections.splice(j,0,x);
+  normalizeSectionPositions(p);renderBoard();
+  const ok=await persistPositions(p);
+  if(!ok){p.sections=previous;normalizeSectionPositions(p);renderBoard()}
+  return ok
+})}
+function reorderDrop(pid,fromId,toId){return queueSectionOrder(async()=>{
+  if(fromId===toId)return true;
+  const p=findPage(pid),from=p?.sections.findIndex(x=>x.id===fromId),to=p?.sections.findIndex(x=>x.id===toId);
+  if(!p||from<0||to<0)return false;
+  pushHistory();
+  const previous=p.sections.slice();
+  const[x]=p.sections.splice(from,1);p.sections.splice(to,0,x);
+  normalizeSectionPositions(p);renderBoard();
+  const ok=await persistPositions(p);
+  if(!ok){p.sections=previous;normalizeSectionPositions(p);renderBoard()}
+  return ok
+})}
 async function deleteSection(id){const f=findSection(id);if(!f)return;pushHistory();const{error}=await supabase.from('sections').delete().eq('id',id);if(error){toast(error.message);return}f.p.sections=f.p.sections.filter(s=>s.id!==id);S.connections=(S.connections||[]).filter(c=>c.from!==id&&c.to!==id);await persistPositions(f.p);currentSection=null;backdrop.classList.add('hidden');renderBoard()}
 
 /* SECTION MODAL */

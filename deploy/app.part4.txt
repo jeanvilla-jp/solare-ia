@@ -1,7 +1,4 @@
-border:0;background:transparent;font-size:16px;color:#8a919c;cursor:pointer}
-.themeRow{display:flex;align-items:center;justify-content:space-between;margin:9px 0;font-size:11px;color:#4b5563}
-.themeRow input[type=color]{width:34px;height:26px;border:1px solid #e3e8ee;border-radius:6px;padding:0;background:none}
-.themePresets{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:12px}
+plate-columns:repeat(2,1fr);gap:6px;margin-top:12px}
 .themePresets button{height:30px;border:1px solid #e3e8ee;border-radius:6px;background:#fff;font-size:10px;font-weight:750;color:#4b5563;cursor:pointer}
 .themePresets button.active{border-color:var(--board-primary);color:var(--board-primary)}
 
@@ -126,4 +123,8 @@ border:0;background:transparent;font-size:16px;color:#8a919c;cursor:pointer}
         <div class="mtop"><input id="mtitle" class="mtitle" /><button id="modalClose" class="closeModal" aria-label="Cerrar">×</button></div>
         <div class="editbar"><button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button><button data-cmd="insertUnorderedList">•≡</button><button data-cmd="insertOrderedList">1≡</button></div>
         <div id="desc" class="desc" contenteditable="true"></div>
-        <div class="block"><div class="bh">↩ Backlinks <span id="backlinkCount" class="bcount">0</span></div><div id="backlinks" class="ba
+        <div class="block"><div class="bh">↩ Backlinks <span id="backlinkCount" class="bcount">0</span></div><div id="backlinks" class="backlinks"><div class="empty">Las conexiones de esta sección aparecerán aquí.</div></div></div>
+        <div class="block"><div class="bh">▢ Discusión</div><div class="commentBox"><input id="comment" placeholder="Escribe un comentario…" /><button id="send">Enviar</button></div><div id="comments" class="comments"></div></div>
+      </div>
+      <aside class="modalSide">
+        <div class="actions"><button id="star" title="Favorito">☆</button><button id="watch" t
