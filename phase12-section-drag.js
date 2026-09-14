@@ -62,8 +62,8 @@ function showIndicator(rows,insertIndex){
   line.style.width=`${Math.round(Math.max(20,container.width-12))}px`;
   line.style.display='block';
 }
-function clearVisual(){
-  if(drag?.sourceRow?.isConnected)drag.sourceRow.classList.remove('solareSectionDragSource');
+function clearVisual(state=drag){
+  if(state?.sourceRow?.isConnected)state.sourceRow.classList.remove('solareSectionDragSource');
   document.body.classList.remove('solareSectionDragging');
   if(indicator)indicator.style.display='none';
 }
@@ -143,12 +143,12 @@ function onPointerMove(e){
 async function onPointerUp(e){
   if(!drag||e.pointerId!==drag.pointerId)return;
   const state=drag;drag=null;
-  clearVisual();
+  clearVisual(state);
   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
   if(!state.moved||state.targetIndex===state.startIndex)return;
   await commitMove(state.sid,state.startIndex,state.targetIndex);
 }
-function cancelDrag(){if(!drag)return;drag=null;clearVisual()}
+function cancelDrag(){if(!drag)return;const state=drag;drag=null;clearVisual(state)}
 
 function bind(){
   ensureIndicator();prepareHandles();
