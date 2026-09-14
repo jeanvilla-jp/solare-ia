@@ -78,8 +78,8 @@ jobs:
       - name: Commit production bundle
         shell: bash
         run: |
-          git config user.name "SOLARE IA"
-          git config user.email "actions@users.noreply.github.com"
+          git config user.name "jeanvilla-jp"
+          git config user.email "jeanlozjp@gmail.com"
           git add -A dist deploy
           git commit -m "build: refresh SOLARE production bundle" || exit 0
           git push
