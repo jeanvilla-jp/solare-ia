@@ -11,6 +11,7 @@ on:
       - 'app.js'
       - 'create-board-hotfix.js'
       - 'phase1-auth.js'
+      - 'phase12-section-drag.js'
       - '.github/workflows/build-production.yml'
   workflow_dispatch:
 
