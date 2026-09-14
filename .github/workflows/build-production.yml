@@ -12,6 +12,7 @@ on:
       - 'create-board-hotfix.js'
       - 'phase1-auth.js'
       - 'phase12-section-drag.js'
+      - 'phase12-text-tool.js'
       - '.github/workflows/build-production.yml'
   workflow_dispatch:
 
