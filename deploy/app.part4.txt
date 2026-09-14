@@ -1,4 +1,4 @@
-plate-columns:repeat(2,1fr);gap:6px;margin-top:12px}
+2,1fr);gap:6px;margin-top:12px}
 .themePresets button{height:30px;border:1px solid #e3e8ee;border-radius:6px;background:#fff;font-size:10px;font-weight:750;color:#4b5563;cursor:pointer}
 .themePresets button.active{border-color:var(--board-primary);color:var(--board-primary)}
 
@@ -127,4 +127,4 @@ plate-columns:repeat(2,1fr);gap:6px;margin-top:12px}
         <div class="block"><div class="bh">▢ Discusión</div><div class="commentBox"><input id="comment" placeholder="Escribe un comentario…" /><button id="send">Enviar</button></div><div id="comments" class="comments"></div></div>
       </div>
       <aside class="modalSide">
-        <div class="actions"><button id="star" title="Favorito">☆</button><button id="watch" t
+        <div class="actions"><button id="star" title="Favorito">☆</button><button id="watch" title="Seguir">◉</button><but

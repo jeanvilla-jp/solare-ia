@@ -1,4 +1,4 @@
-itle="Seguir">◉</button><button id="delSec" title="Eliminar">⌫</button></div>
+ton id="delSec" title="Eliminar">⌫</button></div>
         <div class="label">Responsable</div><div class="field"><input id="assignee" /></div>
         <div class="label">Etiquetas</div><div id="tags" class="tags"></div><div class="tagin"><input id="tagin" placeholder="Nueva etiqueta" /><button id="addtag">＋</button></div>
         <div class="label">Color</div><div id="colors" class="colors"></div>
@@ -196,4 +196,4 @@ $('#logout').onclick=async()=>{await supabase.auth.signOut()};
 
 /* DASHBOARD */
 async function loadBoards(){const{data,error}=await supabase.from('boards').select('id,title,updated_at,created_at,cam_x,cam_y,cam_zoom').order('updated_at',{ascending:false});if(error){toast(error.message);return}boards=data||[];renderDashboard()}
-function gradientFor(text=''){let h=0;for(const ch of text)h=(h*31+ch.charCodeAt(0))>>>0;const pairs=[['#6d5dfc','#19c5a3'
+function gradientFor(text=''){let h=0;for(const ch of text)h=(h*31+ch.charCodeAt(0))>>>0;const pairs=[['#6d5dfc','#19c5a3'],['#1ba7d8','#8b5cf6'],['#ef5a70',
