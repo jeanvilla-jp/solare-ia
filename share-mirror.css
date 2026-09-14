@@ -1,0 +1,30 @@
+.shareBoard{z-index:2}
+.shareConnections{z-index:1}
+#sharePageConnections{position:absolute;inset:0;width:8000px;height:6000px;overflow:visible;pointer-events:none;z-index:1}
+#sharePageConnections .sharePageConnection{fill:none;stroke:var(--accent,#8b5cf6);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:1}
+
+/* Mirror the editable canvas geometry so shared links keep the same layout. */
+.shareWindow{width:286px;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+.shareWindowTitle{height:43px;padding:0 12px 0 15px;gap:8px;border-radius:0;box-shadow:0 5px 14px rgba(17,24,39,.08)}
+.shareWindowIndex{font-size:9px;margin-right:0;letter-spacing:.08em}
+.shareWindowTitle strong{font-size:12px;font-weight:850}
+.shareModule{margin-top:10px;padding:0;background:#fff;border:1px solid #e1e4e8;border-radius:0;box-shadow:0 10px 26px rgba(17,24,39,.07)}
+.shareModuleHead{height:50px;padding:0 10px;border:0;border-bottom:1px solid #eef0f2;border-radius:0;background:#fff;gap:9px}
+.shareModuleIcon{width:28px;height:28px;display:grid;place-items:center;background:#f3f2ff;color:var(--primary);font-size:12px}
+.shareModuleLabel b{font-size:11px;font-weight:850;letter-spacing:.05em;color:#111827}
+.shareModuleLabel small{font-size:9px;color:#a1a6ae;margin-top:2px}
+.shareRows{padding:7px;border:0;border-radius:0;overflow:visible;background:#fff}
+.shareRow{height:44px;margin:4px 0;padding:0 7px;gap:7px;border:1px solid #e3e6ea;border-radius:0;background:#fff}
+.shareRow:first-child{border-top:1px solid #e3e6ea}
+.shareRow:hover{border-color:#b7b2ff;background:#fbfaff}
+.shareRowDot{width:6px;height:6px}
+.shareRowTitle{font-size:11px;font-weight:680;color:#111827}
+.shareRowArrow{font-size:14px;color:#8c95a1}
+.shareEmptyRows{height:44px;margin:4px 0;padding:14px 12px;border:1px solid #e3e6ea;color:#9aa3b2;background:#fff}
+
+/* Text objects use notes only as storage; shared view must still look like free text. */
+.shareNote.shareFreeText{width:auto;min-width:90px;max-width:700px;min-height:32px;padding:4px 24px 4px 17px;border:1px dashed transparent;border-radius:5px;background:transparent;box-shadow:none;color:#172033;font-weight:600;line-height:1.35;letter-spacing:-.01em;white-space:pre-wrap;overflow-wrap:anywhere}
+
+@media(max-width:720px){
+  .shareWindow{width:286px}
+}
