@@ -14,7 +14,8 @@ const FONT_MAP={
   times:'"Times New Roman",Times,serif',
   courier:'"Courier New",Courier,monospace'
 };
-let snapshot=null;
+
+let pageConnections=[];
 let timer=null;
 let inflight=false;
 let lastSignature='';
@@ -30,42 +31,53 @@ function token(){
   return /^[0-9a-f]{64}$/i.test(raw)?raw.toLowerCase():null;
 }
 
-async function requestSnapshot(){
-  const t=token();if(!t)return null;
-  const res=await fetch(`${URL}/rest/v1/rpc/get_public_board_snapshot`,{
+async function requestPageConnections(){
+  const t=token();
+  if(!t)return [];
+  const res=await fetch(`${URL}/rest/v1/rpc/get_public_page_connections`,{
     method:'POST',
     headers:{apikey:KEY,'Content-Type':'application/json',Accept:'application/json'},
     body:JSON.stringify({p_token:t}),
     cache:'no-store',
     referrerPolicy:'no-referrer'
   });
-  if(!res.ok)throw new Error(`snapshot_${res.status}`);
+  if(!res.ok)throw new Error(`page_connections_${res.status}`);
   let data=await res.json();
-  if(Array.isArray(data)&&data.length===1&&data[0]?.get_public_board_snapshot)data=data[0].get_public_board_snapshot;
-  return data;
+  if(data&&typeof data==='object'&&!Array.isArray(data)&&Array.isArray(data.get_public_page_connections))data=data.get_public_page_connections;
+  return Array.isArray(data)?data:[];
 }
 
 function layer(){
-  let svg=$('#sharePageConnections');if(svg)return svg;
-  const view=$('#shareView'),board=$('#shareBoard');if(!view||!board)return null;
+  let svg=$('#sharePageConnections');
+  if(svg)return svg;
+  const view=$('#shareView'),board=$('#shareBoard');
+  if(!view||!board)return null;
   svg=document.createElementNS(NS,'svg');
   svg.id='sharePageConnections';
-  svg.setAttribute('width','8000');svg.setAttribute('height','6000');svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('width','8000');
+  svg.setAttribute('height','6000');
+  svg.setAttribute('aria-hidden','true');
   view.insertBefore(svg,board);
   return svg;
 }
 
 function svgPointFromScreen(svg,x,y){
   try{
-    const m=svg.getScreenCTM();if(!m)return{x,y};
-    const p=svg.createSVGPoint();p.x=x;p.y=y;const r=p.matrixTransform(m.inverse());return{x:r.x,y:r.y};
+    const m=svg.getScreenCTM();
+    if(!m)return{x,y};
+    const p=svg.createSVGPoint();
+    p.x=x;p.y=y;
+    const r=p.matrixTransform(m.inverse());
+    return{x:r.x,y:r.y};
   }catch(_e){return{x,y}}
 }
 
 function headerPoint(pageId,side){
-  const svg=layer();if(!svg)return null;
+  const svg=layer();
+  if(!svg)return null;
   const page=$(`#shareBoard .shareWindow[data-page-id="${CSS.escape(pageId)}"]`);
-  const head=$('.shareWindowTitle',page);if(!head)return null;
+  const head=$('.shareWindowTitle',page);
+  if(!head)return null;
   const r=head.getBoundingClientRect();
   const xy={
     top:[r.left+r.width/2,r.top],
@@ -106,17 +118,21 @@ function cleanPoints(points){
 }
 
 function autoInterior(start,end,fromSide,toSide){
-  const a=offset(start,fromSide),b=offset(end,toSide);let pts=[a];
-  const fh=fromSide==='left'||fromSide==='right',th=toSide==='left'||toSide==='right';
+  const a=offset(start,fromSide),b=offset(end,toSide);
+  let pts=[a];
+  const fh=fromSide==='left'||fromSide==='right';
+  const th=toSide==='left'||toSide==='right';
   if(fh&&th){const mx=(a.x+b.x)/2;pts.push({x:mx,y:a.y},{x:mx,y:b.y})}
   else if(!fh&&!th){const my=(a.y+b.y)/2;pts.push({x:a.x,y:my},{x:b.x,y:my})}
   else if(fh)pts.push({x:b.x,y:a.y});
   else pts.push({x:a.x,y:b.y});
-  pts.push(b);return cleanPoints(pts);
+  pts.push(b);
+  return cleanPoints(pts);
 }
 
 function fullPoints(c){
-  const start=headerPoint(c.from_page_id,c.from_side),end=headerPoint(c.to_page_id,c.to_side);
+  const start=headerPoint(c.from_page_id,c.from_side);
+  const end=headerPoint(c.to_page_id,c.to_side);
   if(!start||!end)return null;
   const wp=Array.isArray(c.route?.waypoints)&&c.route.waypoints.length
     ?c.route.waypoints.map(p=>({x:+p.x,y:+p.y}))
@@ -145,18 +161,28 @@ function roundedPath(points,radius=10){
 function ensureMarker(svg){
   const defs=document.createElementNS(NS,'defs');
   const marker=document.createElementNS(NS,'marker');
-  marker.id='sharePageArrow';marker.setAttribute('viewBox','0 0 10 10');marker.setAttribute('refX','9');marker.setAttribute('refY','5');marker.setAttribute('markerWidth','6');marker.setAttribute('markerHeight','6');marker.setAttribute('orient','auto-start-reverse');
-  const p=document.createElementNS(NS,'path');p.setAttribute('d','M 0 0 L 10 5 L 0 10 z');p.setAttribute('fill','var(--accent,#8b5cf6)');
+  marker.id='sharePageArrow';
+  marker.setAttribute('viewBox','0 0 10 10');
+  marker.setAttribute('refX','9');
+  marker.setAttribute('refY','5');
+  marker.setAttribute('markerWidth','6');
+  marker.setAttribute('markerHeight','6');
+  marker.setAttribute('orient','auto-start-reverse');
+  const p=document.createElementNS(NS,'path');
+  p.setAttribute('d','M 0 0 L 10 5 L 0 10 z');
+  p.setAttribute('fill','var(--accent,#8b5cf6)');
   marker.appendChild(p);defs.appendChild(marker);svg.appendChild(defs);
 }
 
 function renderPageConnections(){
   raf=0;
-  const svg=layer();if(!svg)return;
-  svg.innerHTML='';ensureMarker(svg);
-  const rows=Array.isArray(snapshot?.page_connections)?snapshot.page_connections:[];
-  for(const c of rows){
-    const points=fullPoints(c);if(!points?.length)continue;
+  const svg=layer();
+  if(!svg)return;
+  svg.innerHTML='';
+  ensureMarker(svg);
+  for(const c of pageConnections){
+    const points=fullPoints(c);
+    if(!points?.length)continue;
     const path=document.createElementNS(NS,'path');
     path.setAttribute('class','sharePageConnection');
     path.setAttribute('d',roundedPath(points));
@@ -164,7 +190,11 @@ function renderPageConnections(){
     svg.appendChild(path);
   }
 }
-function scheduleRender(){if(raf)return;raf=requestAnimationFrame(()=>requestAnimationFrame(renderPageConnections))}
+
+function scheduleRender(){
+  if(raf)return;
+  raf=requestAnimationFrame(()=>requestAnimationFrame(renderPageConnections));
+}
 
 function parseFreeText(raw){
   if(raw.startsWith(PREFIX_V2)){
@@ -182,29 +212,39 @@ function parseFreeText(raw){
 function decorateNotes(){
   $$('#shareBoard .shareNote').forEach(el=>{
     if(el.dataset.solareMirrorText==='1')return;
-    const parsed=parseFreeText(el.textContent||'');if(!parsed)return;
-    el.dataset.solareMirrorText='1';el.classList.add('shareFreeText');
-    el.textContent=parsed.text;el.style.fontSize=`${parsed.size}px`;el.style.fontFamily=parsed.font;
+    const parsed=parseFreeText(el.textContent||'');
+    if(!parsed)return;
+    el.dataset.solareMirrorText='1';
+    el.classList.add('shareFreeText');
+    el.textContent=parsed.text;
+    el.style.fontSize=`${parsed.size}px`;
+    el.style.fontFamily=parsed.font;
   });
 }
 
-function syncDom(){decorateNotes();scheduleRender()}
+function syncDom(){
+  decorateNotes();
+  scheduleRender();
+}
 
-async function refresh(){
+async function refreshConnections(){
   clearTimeout(timer);timer=null;
-  if(inflight){timer=setTimeout(refresh,REFRESH_MS);return}
-  if(document.hidden){timer=setTimeout(refresh,4500);return}
+  if(inflight){timer=setTimeout(refreshConnections,REFRESH_MS);return}
+  if(document.hidden){timer=setTimeout(refreshConnections,4500);return}
   inflight=true;
   try{
-    const data=await requestSnapshot();
-    if(data?.board){
-      let sig='';try{sig=JSON.stringify(data.page_connections||[])}catch(_e){}
-      snapshot=data;
-      if(sig!==lastSignature){lastSignature=sig;scheduleRender()}
-      decorateNotes();
-    }
-  }catch(err){console.warn('SOLARE shared mirror:',err?.message||err)}
-  finally{inflight=false;timer=setTimeout(refresh,REFRESH_MS)}
+    const data=await requestPageConnections();
+    let sig='';
+    try{sig=JSON.stringify(data)}catch(_e){}
+    pageConnections=data;
+    if(sig!==lastSignature){lastSignature=sig;scheduleRender()}
+    decorateNotes();
+  }catch(err){
+    console.warn('SOLARE shared page connections:',err?.message||err);
+  }finally{
+    inflight=false;
+    timer=setTimeout(refreshConnections,REFRESH_MS);
+  }
 }
 
 function boot(){
@@ -214,11 +254,17 @@ function boot(){
   const view=$('#shareView');
   if(view)new MutationObserver(scheduleRender).observe(view,{attributes:true,attributeFilter:['style']});
   window.addEventListener('resize',scheduleRender);
-  window.addEventListener('focus',()=>{clearTimeout(timer);timer=setTimeout(refresh,60)});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){clearTimeout(timer);timer=setTimeout(refresh,60)}});
-  window.addEventListener('hashchange',()=>{snapshot=null;lastSignature='';clearTimeout(timer);timer=setTimeout(refresh,60)});
-  refresh();
+  window.addEventListener('focus',()=>{clearTimeout(timer);timer=setTimeout(refreshConnections,60)});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){clearTimeout(timer);timer=setTimeout(refreshConnections,60)}});
+  window.addEventListener('hashchange',()=>{
+    pageConnections=[];
+    lastSignature='';
+    clearTimeout(timer);
+    timer=setTimeout(refreshConnections,60);
+  });
+  refreshConnections();
 }
 
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
+else boot();
 })();
