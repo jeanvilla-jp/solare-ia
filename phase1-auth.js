@@ -95,7 +95,16 @@
     waitForApp();
   }
 
+  function friendlyRateLimitMessage(){
+    const text=String(msg.textContent||'');
+    if(/email rate limit exceeded|rate limit/i.test(text)){
+      msg.textContent='Se alcanzó temporalmente el límite de correos de verificación. Inténtalo nuevamente más tarde.';
+      msg.classList.remove('ok');
+    }
+  }
+
   new MutationObserver(syncSignupUi).observe(nameWrap,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(friendlyRateLimitMessage).observe(msg,{childList:true,characterData:true,subtree:true});
   syncSignupUi();
 
   form.addEventListener('submit',async event=>{
@@ -144,7 +153,7 @@
       const text=String(err?.message||'');
       if(/already registered|already been registered/i.test(text))msg.textContent='Este correo ya tiene una cuenta.';
       else if(/password|too short/i.test(text))msg.textContent='La contraseña debe tener al menos 8 caracteres.';
-      else if(/rate limit/i.test(text))msg.textContent='Espera un momento antes de solicitar otro correo de verificación.';
+      else if(/email rate limit exceeded|rate limit/i.test(text))msg.textContent='Se alcanzó temporalmente el límite de correos de verificación. Inténtalo nuevamente más tarde.';
       else if(/SOLARE_ALLOWED_EMAIL_ONLY|Database error saving new user/i.test(text))msg.textContent='Solo se permiten cuentas @webtilia.com o @gmail.com.';
       else msg.textContent=text||'No se pudo crear la cuenta. Inténtalo nuevamente.';
       msg.classList.remove('ok');
