@@ -1,4 +1,34 @@
-'#f59e0b'],['#0f766e','#2563eb'],['#7c3aed','#ec4899']];return pairs[h%pairs.length]}
+kspaceEmail').textContent=user.email||'';$('#dashName').textContent=profileName;$('#dashAvatar').textContent=initials(profileName);$('#boardAvatar').textContent=initials(profileName);$('#hello').textContent=`Hola, ${profileName.split(' ')[0]}. Estos son tus proyectos.`;
+  await loadBoards();showOnly(dashView)
+}
+async function boot(){
+  // Supabase stores the refresh/access session locally. If it is valid, the user
+  // enters directly without seeing the login again.
+  const{data:{session},error}=await supabase.auth.getSession();
+  if(error){showOnly(authView);renderAuthMode('login');return}
+  if(session?.user)await hydrateUser(session.user);
+  else{showOnly(authView);renderAuthMode('login')}
+}
+supabase.auth.onAuthStateChange(async(event,session)=>{
+  if(event==='PASSWORD_RECOVERY'){
+    currentUser=session?.user||currentUser;
+    showOnly(authView);renderAuthMode('recovery');
+    return;
+  }
+  if((event==='SIGNED_IN'||event==='TOKEN_REFRESHED')&&session?.user){
+    // SIGNED_IN can fire again on refresh; only hydrate when auth/dashboard state needs it.
+    if(!currentUser||currentUser.id!==session.user.id||!authView.classList.contains('hidden')) await hydrateUser(session.user);
+  }
+  if(event==='SIGNED_OUT'){
+    currentUser=null;boards=[];S=null;showOnly(authView);renderAuthMode('login')
+  }
+});
+$('#logout').onclick=async()=>{await supabase.auth.signOut()};
+
+
+/* DASHBOARD */
+async function loadBoards(){const{data,error}=await supabase.from('boards').select('id,title,updated_at,created_at,cam_x,cam_y,cam_zoom').order('updated_at',{ascending:false});if(error){toast(error.message);return}boards=data||[];renderDashboard()}
+function gradientFor(text=''){let h=0;for(const ch of text)h=(h*31+ch.charCodeAt(0))>>>0;const pairs=[['#6d5dfc','#19c5a3'],['#1ba7d8','#8b5cf6'],['#ef5a70','#f59e0b'],['#0f766e','#2563eb'],['#7c3aed','#ec4899']];return pairs[h%pairs.length]}
 function timeAgo(date){const ms=Date.now()-new Date(date).getTime(),m=Math.floor(ms/60000);if(m<1)return'Ahora';if(m<60)return`Hace ${m} min`;const h=Math.floor(m/60);if(h<24)return`Hace ${h} h`;const d=Math.floor(h/24);return d===1?'Ayer':`Hace ${d} días`}
 function boardCard(b){const [g1,g2]=gradientFor(b.title);const el=document.createElement('article');el.className='boardCard';el.style.setProperty('--g1',g1);el.style.setProperty('--g2',g2);el.innerHTML=`<div class="cardVisual"><div class="structure"><span class="stackMini"><i></i><i></i><i></i><i></i></span><span class="stackMini"><i></i><i></i><i></i></span><span class="stackMini"><i></i><i></i></span></div></div><div class="cardInfo"><div class="cardInfoText"><b></b><span>${timeAgo(b.updated_at)}</span></div><div class="openArrow">›</div></div>`;el.querySelector('b').textContent=b.title;el.onclick=()=>openBoard(b.id);return el}
 function renderDashboard(filter=''){const f=filter.trim().toLowerCase();const visible=boards.filter(b=>!f||b.title.toLowerCase().includes(f));$('#cards').innerHTML='';$('#boardList').innerHTML='';$('#boardCount').textContent=`${boards.length} ${boards.length===1?'proyecto':'proyectos'}`;visible.forEach(b=>$('#cards').appendChild(boardCard(b)));const create=document.createElement('button');create.className='createProjectCard';create.innerHTML='<strong>＋ Crear nuevo proyecto</strong><span>Empieza con un canvas completamente en blanco.</span>';create.onclick=()=>$('#newBoard').click();$('#cards').appendChild(create);if(!visible.length&&f){const e=document.createElement('div');e.className='emptyDash';e.innerHTML='<b>No encontramos ese proyecto.</b><span>Prueba con otro nombre.</span>';$('#cards').appendChild(e)}boards.slice(0,9).forEach(b=>{const btn=document.createElement('button');btn.className='boardListItem';btn.textContent=b.title;btn.onclick=()=>openBoard(b.id);$('#boardList').appendChild(btn)})}
@@ -36,5 +66,4 @@ function editable(el,initial,onDone){el.contentEditable='true';el.classList.add(
 function findPage(id){return S.pages.find(p=>p.id===id)}function findSection(id){for(const p of S.pages){const s=p.sections.find(x=>x.id===id);if(s)return{p,s}}return null}
 function editPageTitle(id){const p=findPage(id),el=document.querySelector(`[data-id="${CSS.escape(id)}"] .wtitle`);if(!p||!el)return;editable(el,p.title,async v=>{p.title=v;setSync('Guardando…');const{error}=await supabase.from('pages').update({title:v}).eq('id',id);if(error)toast(error.message);setSync('Guardado');renderBoard()})}
 function editSectionTitle(id){const f=findSection(id),el=document.querySelector(`[data-sid="${CSS.escape(id)}"] .rtitle`);if(!f||!el)return;editable(el,f.s.title,async v=>{f.s.title=v;await supabase.from('sections').update({title:v}).eq('id',id);await logActivity(id,'Renombró la sección');renderBoard()})}
-function startPageDrag(e,id){if(tool!=='select'||e.target.closest('.edit,.more'))return;const p=findPage(id);if(!p)return;e.preventDefault();drag={sx:e.clientX,sy:e.clientY,ox:p.x,oy:p.y};const el=e.currentTarget.closest('.window');el.setPointerCapture(e.pointerId);const move=v=>{p.x=drag.ox+(v.clientX-drag.sx)/S.cam.z;p.y=drag.oy+(v.clientY-drag.sy)/S.cam.z;el.style.left=p.x+'px';el.style.top=p.y+'px';renderConnections()};const up=async()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);drag=null;setSync('Guardando…');await supabase.from('pages').update({x:p.x,y:p.y}).eq('id',id);setSync('Guardado')};el.addEventListener('pointermove',move);el.addEventListener('pointerup',up)}
-function openMenu(e,p){e.stopPropagation();menu.innerHTML='';const item=(txt,fn,cls='')=>{const b=document.createElement('button');b.textContent=txt;b.className=cls;b.onclick=()=>{menu.classList.add('hidden');fn()};menu.appendChild(b)};item('Renombrar',()=>editPageTitle(p.id));item('Agregar sección',()=>addSection(p.id));item('Duplicar ventana',()=>duplicatePage(p));const pal=document.createElement('div');pal.className='palette';COLORS.slice(0,6).forEach(c=>{const b=document.createElement('button');b.className='sw';b.style.background=c;b.onclick=async()=>{p.color=c;menu.classList.add('hidden');renderBoard();await supabase.from('pages').update({color:c}).eq('id',p
+function startPageDrag(e,id){if(tool!=='select'||e.target.closest('.edit,.more'))return;const p=findPage(id);if(!p)return;e.preventDefault();drag={sx:e.clientX,sy:e.clientY,ox:p.x,oy:p.y};c
