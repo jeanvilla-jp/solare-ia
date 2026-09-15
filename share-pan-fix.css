@@ -1,0 +1,29 @@
+/* SOLARE IA — shared canvas pan/select hardening */
+#shareWork,
+#shareWork * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+
+#shareWork img,
+#shareWork svg,
+#shareWork button {
+  -webkit-user-drag: none !important;
+}
+
+#shareWork.is-panning,
+#shareWork.is-panning * {
+  cursor: grabbing !important;
+}
+
+/* Keep text selection available where reading/copying is actually useful. */
+.shareModal,
+.shareModal * {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.shareModal button {
+  -webkit-user-select: none;
+  user-select: none;
+}
