@@ -1,4 +1,5 @@
-m('profiles').select('full_name').eq('id',user.id).maybeSingle();
+ntUser=user;
+  const{data}=await supabase.from('profiles').select('full_name').eq('id',user.id).maybeSingle();
   profileName=data?.full_name||user.user_metadata?.full_name||user.email?.split('@')[0]||'Usuario';
   $('#workspaceEmail').textContent=user.email||'';$('#dashName').textContent=profileName;$('#dashAvatar').textContent=initials(profileName);$('#boardAvatar').textContent=initials(profileName);$('#hello').textContent=`Hola, ${profileName.split(' ')[0]}. Estos son tus proyectos.`;
   await loadBoards();showOnly(dashView)
@@ -68,4 +69,4 @@ function editable(el,initial,onDone){el.contentEditable='true';el.classList.add(
 function findPage(id){return S.pages.find(p=>p.id===id)}function findSection(id){for(const p of S.pages){const s=p.sections.find(x=>x.id===id);if(s)return{p,s}}return null}
 function editPageTitle(id){const p=findPage(id),el=document.querySelector(`[data-id="${CSS.escape(id)}"] .wtitle`);if(!p||!el)return;editable(el,p.title,async v=>{p.title=v;setSync('Guardando…');const{error}=await supabase.from('pages').update({title:v}).eq('id',id);if(error)toast(error.message);setSync('Guardado');renderBoard()})}
 function editSectionTitle(id){const f=findSection(id),el=document.querySelector(`[data-sid="${CSS.escape(id)}"] .rtitle`);if(!f||!el)return;editable(el,f.s.title,async v=>{f.s.title=v;await supabase.from('sections').update({title:v}).eq('id',id);await logActivity(id,'Renombró la sección');renderBoard()})}
-function startPageDrag(e,id){if(tool!=='select'||e.target.closest('.edit,.
+function startPageDrag(e,id){if(tool!=='select'||e.t

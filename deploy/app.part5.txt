@@ -1,7 +1,4 @@
-w Promise((resolve,reject)=>{
-      const started=Date.now();
-      const tick=()=>{
-        if(window.supabase?.createClient)return resolve(window.supabase);
+ if(window.supabase?.createClient)return resolve(window.supabase);
         if(Date.now()-started>=timeout)return reject(new Error('No pudimos conectar el acceso seguro.'));
         setTimeout(tick,50);
       };
@@ -164,7 +161,8 @@ function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.remove('hi
 function initials(name){return (name||'U').split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'U'}
 function escapeHtml(v){const d=document.createElement('div');d.textContent=v??'';return d.innerHTML}
 function setSync(txt='Guardado'){$('#syncState').textContent=txt}
-function showOnly(which){authView.classList.add('hidden');dashView.classList.add('hidden');boardView.classList.add('hidden');which.classList.remove('hidden')}
+function setBrowserTitle(projectTitle=''){document.title=projectTitle?`${projectTitle} - SOLARE IA`:'SOLARE IA'}
+function showOnly(which){authView.classList.add('hidden');dashView.classList.add('hidden');boardView.classList.add('hidden');which.classList.remove('hidden');setBrowserTitle(which===boardView?S?.title:'')}
 function dbSectionToState(s){return{...s,desc:s.description_html||'',star:s.starred,watch:s.watching,tags:s.tags||[],comments:s.comments||[],activity:s.activity||[]}}
 function stateSectionToDb(s){return{title:s.title,description_html:s.desc||'',assignee:s.assignee||'',color:s.color,position:s.position??0,starred:!!s.star,watching:!!s.watch}}
 
@@ -244,5 +242,4 @@ function humanAuthError(m=''){
 }
 
 async function hydrateUser(user){
-  currentUser=user;
-  const{data}=await supabase.fro
+  curre
