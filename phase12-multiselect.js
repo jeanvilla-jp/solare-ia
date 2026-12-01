@@ -11,6 +11,10 @@ let marquee=null;
 let groupBox=null;
 let badge=null;
 let raf=0;
+let guides=[];
+function clearGuides(){guides.forEach(g=>g.remove());guides=[]}
+function guide(axis,value,from,to){const el=document.createElement('div');el.className='solareSmartGuide';Object.assign(el.style,axis==='x'?{left:value+'px',top:from+'px',height:Math.max(1,to-from)+'px',width:'1px'}:{top:value+'px',left:from+'px',width:Math.max(1,to-from)+'px',height:'1px'});document.body.appendChild(el);guides.push(el)}
+function snappedDelta(state,dx,dy,bypass){clearGuides();if(bypass)return {dx,dy};const z=state.scale, moving=state.entries.map(x=>x.el.getBoundingClientRect());if(!moving.length)return {dx,dy};const previous=state.applied||{dx:0,dy:0};const predicted=moving.map(r=>({left:r.left+(dx-previous.dx)*z,right:r.right+(dx-previous.dx)*z,top:r.top+(dy-previous.dy)*z,bottom:r.bottom+(dy-previous.dy)*z}));const box={left:Math.min(...predicted.map(r=>r.left)),right:Math.max(...predicted.map(r=>r.right)),top:Math.min(...predicted.map(r=>r.top)),bottom:Math.max(...predicted.map(r=>r.bottom))};const refs=allItems().filter(el=>!state.entries.some(x=>x.el===el)).map(el=>el.getBoundingClientRect());for(const axis of ['x','y']){const lo=axis==='x'?'left':'top',hi=axis==='x'?'right':'bottom',crossLo=axis==='x'?'top':'left',crossHi=axis==='x'?'bottom':'right';const anchors=r=>[r[lo],(r[lo]+r[hi])/2,r[hi]];let best=null;for(const r of refs){for(const a of anchors(box))for(const b of anchors(r)){const d=b-a;if(Math.abs(d)<=6&&(!best||Math.abs(d)<Math.abs(best.d)))best={d,b,r}}}if(best){if(axis==='x')dx+=best.d/z;else dy+=best.d/z;guide(axis,best.b,Math.min(box[crossLo],best.r[crossLo]),Math.max(box[crossHi],best.r[crossHi]));}}return {dx,dy}}
 
 function $(q){return document.querySelector(q)}
 function boardOpen(){const v=$('#boardView');return !!v&&!v.classList.contains('hidden')}
@@ -65,6 +69,7 @@ function ensureStyle(){
   const st=document.createElement('style');
   st.id='solareMultiSelectStyle';
   st.textContent=`
+    .solareSmartGuide{position:fixed;z-index:75;background:#f05278;pointer-events:none;box-shadow:0 0 1px rgba(240,82,120,.4)}
     .solareMultiSelected{outline:2px solid #8b5cf6!important;outline-offset:5px!important}
     .solareMultiMoving{cursor:grabbing!important;user-select:none!important}
     .solareMarquee{position:fixed;z-index:70;border:1.5px solid #8b5cf6;background:rgba(139,92,246,.09);pointer-events:none;display:none}
@@ -162,7 +167,7 @@ async function finishGroupMove(state){
     state.entries.forEach(x=>{x.el.style.left=`${x.start.x}px`;x.el.style.top=`${x.start.y}px`});
     toast('No se pudo validar tu sesión. El grupo no se movió.');scheduleGroup();return;
   }
-  const dx=(state.lastX-state.startX)/state.scale,dy=(state.lastY-state.startY)/state.scale;
+  const {dx,dy}=state.applied||{dx:(state.lastX-state.startX)/state.scale,dy:(state.lastY-state.startY)/state.scale};
   const final=state.entries.map(x=>({key:x.key,pos:{x:x.start.x+dx,y:x.start.y+dy},el:x.el,start:x.start}));
   final.forEach(x=>rememberedPositions.set(x.key,x.pos));
   setSync('Guardando…');
@@ -217,7 +222,7 @@ function bind(){
   window.addEventListener('pointermove',e=>{
     if(moveDrag){
       moveDrag.lastX=e.clientX;moveDrag.lastY=e.clientY;
-      const dx=(e.clientX-moveDrag.startX)/moveDrag.scale,dy=(e.clientY-moveDrag.startY)/moveDrag.scale;
+      const {dx,dy}=snappedDelta(moveDrag,(e.clientX-moveDrag.startX)/moveDrag.scale,(e.clientY-moveDrag.startY)/moveDrag.scale,e.altKey);moveDrag.applied={dx,dy};
       if(Math.hypot(e.clientX-moveDrag.startX,e.clientY-moveDrag.startY)>2)moveDrag.moved=true;
       moveDrag.entries.forEach(x=>{x.el.style.left=`${x.start.x+dx}px`;x.el.style.top=`${x.start.y+dy}px`});
       scheduleGroup();return;
@@ -237,7 +242,7 @@ function bind(){
 
   window.addEventListener('pointerup',()=>{
     if(moveDrag){
-      const state=moveDrag;moveDrag=null;state.entries.forEach(x=>x.el.classList.remove('solareMultiMoving'));
+      const state=moveDrag;moveDrag=null;clearGuides();state.entries.forEach(x=>x.el.classList.remove('solareMultiMoving'));
       if(state.moved)finishGroupMove(state);else scheduleGroup();
       return;
     }
@@ -248,6 +253,7 @@ function bind(){
     scheduleGroup();
   },true);
 
+  window.addEventListener('pointercancel',()=>{clearGuides();if(moveDrag){moveDrag.entries.forEach(x=>{x.el.classList.remove('solareMultiMoving');x.el.style.left=x.start.x+'px';x.el.style.top=x.start.y+'px'});moveDrag=null;scheduleGroup()}});
   document.addEventListener('keydown',e=>{
     if(!boardOpen()||modalOpen()||typingTarget(e.target))return;
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){
