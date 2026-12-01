@@ -287,6 +287,34 @@ document.addEventListener('keydown',e=>{
   const typing=['INPUT','TEXTAREA'].includes(e.target.tagName)||e.target.isContentEditable;
   if(!backdrop.classList.contains('hidden')){if(e.key==='Escape')closeModal();return}
   if(typing)return;
+  if(e.key==='Delete'&&tool==='select'&&S&&!e.defaultPrevented&&!e.repeat){
+    const items=[...board.querySelectorAll('.solareMultiSelected')].filter(el=>el.matches('.window[data-id],.note-card[data-nid]'));
+    if(items.length){
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const state=S;
+      const pages=items.filter(el=>el.matches('.window')).map(el=>el.dataset.id);
+      const notes=items.filter(el=>el.matches('.note-card')).map(el=>el.dataset.nid);
+      if(pages.length&&!window.confirm('¿Eliminar '+pages.length+' ventana(s) con sus secciones'+(notes.length?' y '+notes.length+' texto(s) o nota(s)':'')+'?'))return;
+      (async()=>{
+        pushHistory();setSync('Guardando…');
+        let count=0,failed=0;
+        for(const [table,ids] of [['pages',pages],['notes',notes]]){
+          if(!ids.length)continue;
+          const {data,error}=await supabase.from(table).delete().eq('board_id',state.id).in('id',ids).select('id');
+          if(error){failed+=ids.length;continue;}
+          const deleted=new Set((data||[]).map(row=>row.id));count+=deleted.size;failed+=ids.length-deleted.size;
+          if(table==='pages'){
+            const sections=new Set(state.pages.filter(p=>deleted.has(p.id)).flatMap(p=>p.sections.map(s=>s.id)));
+            state.pages=state.pages.filter(p=>!deleted.has(p.id));
+            state.connections=(state.connections||[]).filter(c=>!sections.has(c.from)&&!sections.has(c.to));
+          }else state.notes=(state.notes||[]).filter(n=>!deleted.has(n.id));
+        }
+        if(S===state){renderBoard();setSync(failed?'Error al eliminar':'Guardado');toast(failed?count+' eliminado(s); '+failed+' no se pudieron eliminar':count+' elemento(s) eliminado(s)');}
+      })().catch(err=>{console.warn('Delete selected',err);if(S===state){setSync('Error al eliminar');toast('No se pudo completar la eliminación');}});
+      return;
+    }
+  }
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}
   if(e.key==='Escape'){if(tool==='connect'&&linkSource){linkSource=null;linkHint.textContent='Selecciona una sección de origen';renderBoard()}setTool('select');return}
   const k=e.key.toLowerCase();
