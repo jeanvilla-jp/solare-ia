@@ -1,31 +1,4 @@
- if(window.supabase?.createClient)return resolve(window.supabase);
-        if(Date.now()-started>=timeout)return reject(new Error('No pudimos conectar el acceso seguro.'));
-        setTimeout(tick,50);
-      };
-      tick();
-    });
-  }
-
-  async function getSignupClient(){
-    if(signupClient)return signupClient;
-    const sdk=await waitForSupabaseSdk();
-    signupClient=sdk.createClient(SUPABASE_URL,SUPABASE_KEY,{
-      auth:{
-        persistSession:false,
-        autoRefreshToken:false,
-        detectSessionInUrl:false,
-        storageKey:'solare-signup-helper'
-      }
-    });
-    return signupClient;
-  }
-
-  function showLoginMessage(text,isError=false){
-    try{history.replaceState({},'',location.pathname+location.search)}catch(_e){}
-    document.getElementById('authView')?.classList.remove('hidden');
-    document.getElementById('dashView')?.classList.add('hidden');
-    document.getElementById('boardView')?.classList.add('hidden');
-    document.getElementById('tabLogin')?.click();
+ document.getElementById('tabLogin')?.click();
     setTimeout(()=>{
       msg.textContent=text;
       msg.classList.toggle('ok',!isError);
@@ -242,4 +215,24 @@ function humanAuthError(m=''){
 }
 
 async function hydrateUser(user){
-  curre
+  currentUser=user;
+  const{data}=await supabase.from('profiles').select('full_name').eq('id',user.id).maybeSingle();
+  profileName=data?.full_name||user.user_metadata?.full_name||user.email?.split('@')[0]||'Usuario';
+  $('#workspaceEmail').textContent=user.email||'';$('#dashName').textContent=profileName;$('#dashAvatar').textContent=initials(profileName);$('#boardAvatar').textContent=initials(profileName);$('#hello').textContent=`Hola, ${profileName.split(' ')[0]}. Estos son tus proyectos.`;
+  await loadBoards();showOnly(dashView)
+}
+async function boot(){
+  // Supabase stores the refresh/access session locally. If it is valid, the user
+  // enters directly without seeing the login again.
+  const{data:{session},error}=await supabase.auth.getSession();
+  if(error){showOnly(authView);renderAuthMode('login');return}
+  if(session?.user)await hydrateUser(session.user);
+  else{showOnly(authView);renderAuthMode('login')}
+}
+supabase.auth.onAuthStateChange(async(event,session)=>{
+  if(event==='PASSWORD_RECOVERY'){
+    currentUser=session?.user||currentUser;
+    showOnly(authView);renderAuthMode('recovery');
+    return;
+  }
+  if((event==='SIGNED_IN'||event==='TOKEN_REFRESHED')&&session?.u
