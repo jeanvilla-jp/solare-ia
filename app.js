@@ -267,6 +267,33 @@ function handleLinkClick(id){
 }
 function rectInBoard(el){const r=el.getBoundingClientRect(),wr=work.getBoundingClientRect(),z=S.cam.z;return{x:(r.left-wr.left-S.cam.x)/z,y:(r.top-wr.top-S.cam.y)/z,w:r.width/z,h:r.height/z}}
 function renderConnections(){if(!S||!connectionsSvg)return;connectionsSvg.innerHTML='';(S.connections||[]).forEach(c=>{const a=document.querySelector(`[data-sid="${CSS.escape(c.from)}"]`),b=document.querySelector(`[data-sid="${CSS.escape(c.to)}"]`);if(!a||!b)return;const ar=rectInBoard(a),br=rectInBoard(b);const x1=ar.x+ar.w,y1=ar.y+ar.h/2,x2=br.x,y2=br.y+br.h/2;const dir=x2>=x1?1:-1;const sx=dir===1?x1:ar.x,ex=dir===1?x2:br.x+br.w;const bend=Math.max(60,Math.abs(ex-sx)*.45);const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('class','connection-path');path.setAttribute('d',`M ${sx} ${y1} C ${sx+dir*bend} ${y1}, ${ex-dir*bend} ${y2}, ${ex} ${y2}`);connectionsSvg.appendChild(path);const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');dot.setAttribute('class','connection-end');dot.setAttribute('cx',ex);dot.setAttribute('cy',y2);dot.setAttribute('r','3.5');connectionsSvg.appendChild(dot)})}
+window.solareDuplicateSelection=async function(items){
+ if(!S||!Array.isArray(items)||!items.length)return [];
+ const state=S,created=[];pushHistory();setSync('Guardando…');
+ for(const item of items){
+  if(S!==state)break;
+  const [type,id]=item.key.split(':');
+  if(type==='n'){
+   const n=state.notes.find(n=>n.id===id);if(!n)continue;
+   const {data,error}=await supabase.from('notes').insert({board_id:state.id,x:item.x,y:item.y,text:n.text||''}).select().single();
+   if(error){toast(error.message);continue}state.notes.push({id:data.id,x:data.x,y:data.y,text:data.text||''});created.push('n:'+data.id);
+  }else if(type==='w'){
+   const p=state.pages.find(p=>p.id===id);if(!p)continue;
+   const {data,error}=await supabase.from('pages').insert({board_id:state.id,title:p.title,x:item.x,y:item.y,color:p.color}).select().single();
+   if(error){toast(error.message);continue}
+   const np={...data,index:state.pages.length+1,sections:[]};
+   let failed=false;
+   for(const [i,s] of p.sections.slice().sort((a,b)=>a.position-b.position).entries()){
+    const {data:ns,error:se}=await supabase.from('sections').insert({page_id:np.id,title:s.title,description_html:s.desc||'',assignee:s.assignee,color:s.color,position:i}).select().single();
+    if(se){failed=true;break}np.sections.push(dbSectionToState({...ns,tags:[],comments:[],activity:[]}));
+   }
+   if(failed){const {error:rollback}=await supabase.from('pages').delete().eq('id',np.id).eq('board_id',state.id);if(rollback)state.pages.push(np);continue}
+   state.pages.push(np);created.push('w:'+np.id);
+  }
+ }
+ if(S===state){renderBoard();setSync(created.length===items.length?'Guardado':'Error al duplicar');toast(created.length+' elemento(s) duplicado(s)'+(created.length!==items.length?' · algunos no se pudieron copiar':''));}
+ return created;
+};
 function noteEl(n){const el=document.createElement('div');el.className='note-card';el.dataset.nid=n.id;el.style.left=n.x+'px';el.style.top=n.y+'px';el.innerHTML='<button class="note-delete" title="Eliminar nota">×</button><textarea placeholder="Escribe una nota…"></textarea>';const ta=el.querySelector('textarea');ta.value=n.text||'';let noteTextTimer=null;ta.addEventListener('pointerdown',e=>e.stopPropagation());ta.addEventListener('input',()=>{n.text=ta.value;clearTimeout(noteTextTimer);setSync('Guardando…');noteTextTimer=setTimeout(async()=>{const{error}=await supabase.from('notes').update({text:n.text}).eq('id',n.id);if(error)schemaReady.notes=false;setSync('Guardado')},400)});el.querySelector('.note-delete').addEventListener('pointerdown',e=>e.stopPropagation());el.querySelector('.note-delete').onclick=async()=>{const{error}=await supabase.from('notes').delete().eq('id',n.id);if(error){toast(error.message);return}S.notes=(S.notes||[]).filter(x=>x.id!==n.id);renderBoard()};el.addEventListener('pointerdown',e=>{if(tool!=='select'||e.target===ta||e.target.closest('button'))return;noteDrag={id:n.id,sx:e.clientX,sy:e.clientY,ox:n.x,oy:n.y};el.setPointerCapture(e.pointerId)});el.addEventListener('pointermove',e=>{if(!noteDrag||noteDrag.id!==n.id)return;n.x=noteDrag.ox+(e.clientX-noteDrag.sx)/S.cam.z;n.y=noteDrag.oy+(e.clientY-noteDrag.sy)/S.cam.z;el.style.left=n.x+'px';el.style.top=n.y+'px'});el.addEventListener('pointerup',async()=>{if(!noteDrag||noteDrag.id!==n.id)return;noteDrag=null;setSync('Guardando…');const{error}=await supabase.from('notes').update({x:n.x,y:n.y}).eq('id',n.id);if(error)schemaReady.notes=false;setSync('Guardado')});return el}
 async function addNote(x,y){if(!schemaReady.notes){toast('Las notas requieren aplicar la migración de base de datos');return}const{data,error}=await supabase.from('notes').insert({board_id:S.id,x,y,text:''}).select().single();if(error){toast('No se pudo crear la nota');return}S.notes=S.notes||[];S.notes.push({id:data.id,x:data.x,y:data.y,text:data.text||''});renderBoard()}
 function fitAll(){if(!S)return;if(!S.pages.length&&!(S.notes||[]).length)return;let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;S.pages.forEach(p=>{minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x+286);maxY=Math.max(maxY,p.y+130+p.sections.length*54)});(S.notes||[]).forEach(n=>{minX=Math.min(minX,n.x);minY=Math.min(minY,n.y);maxX=Math.max(maxX,n.x+200);maxY=Math.max(maxY,n.y+130)});const pad=110,w=Math.max(1,maxX-minX),h=Math.max(1,maxY-minY);const z=Math.max(.35,Math.min(1.4,(work.clientWidth-pad)/w,(work.clientHeight-pad)/h));S.cam.z=z;S.cam.x=(work.clientWidth-w*z)/2-minX*z;S.cam.y=(work.clientHeight-h*z)/2-minY*z;renderBoard();queueCamSave()}
