@@ -36,13 +36,13 @@ function parseStorage(storage){
   if(raw.startsWith(PREFIX_V2)){
     try{
       const data=JSON.parse(raw.slice(PREFIX_V2.length));
-      return{text:String(data?.text??''),size:clampSize(data?.size),font:safeFont(data?.font),version:2};
+      return{text:String(data?.text??''),size:clampSize(data?.size),font:safeFont(data?.font),version:2,width:data.width?Math.max(90,Math.min(1600,Number(data.width))):0 ,height:Number(data.height)||0,bg:/^#[0-9a-f]{6}$/i.test(data.bg||'')?data.bg:'transparent'};
     }catch(_){ }
   }
   if(raw.startsWith(PREFIX_V1))return{text:raw.slice(PREFIX_V1.length),size:DEFAULT_SIZE,font:DEFAULT_FONT,version:1};
   return{text:raw,size:DEFAULT_SIZE,font:DEFAULT_FONT,version:0};
 }
-function encodeStorage(text,size,font){return PREFIX_V2+JSON.stringify({text,size:clampSize(size),font:safeFont(font)})}
+function encodeStorage(text,size,font,extra={}){return PREFIX_V2+JSON.stringify({text,size:clampSize(size),font:safeFont(font),...extra})}
 
 function ensureStyle(){
   if($('#solareTextToolStyle'))return;
@@ -70,6 +70,10 @@ function ensureStyle(){
     .solare-text-formatbar .unit{color:#64748b;margin-left:-3px;margin-right:2px;font-weight:600}
     .solare-text-formatbar button{height:30px;min-width:30px;border:1px solid #dbe3ec;background:#fff;border-radius:5px;color:#334155;cursor:pointer;font:700 15px/1 Inter,system-ui,sans-serif}
     .solare-text-formatbar button:hover{background:#f8fafc}
+    .solare-note-move{position:absolute;left:4px;top:3px;width:24px;height:22px;z-index:5;display:grid;place-items:center;cursor:grab;touch-action:none;user-select:none;background:rgba(255,255,255,.85);border-radius:4px;color:#475569}
+    .solare-text-resize{position:absolute;z-index:6;right:-4px;width:9px;height:9px;border:1px solid #0067ff;background:white;display:none;touch-action:none}
+    .solare-resize-x{top:50%;cursor:ew-resize}.solare-resize-xy{bottom:-4px;cursor:nwse-resize}
+    .solare-text-item:hover .solare-text-resize,.solare-text-item:focus-within .solare-text-resize{display:block}
   `;
   document.head.appendChild(st);
 }
@@ -90,7 +94,7 @@ function ensureFormatBar(){
   if(formatBar?.isConnected)return formatBar;
   const bar=document.createElement('div');bar.className='solare-text-formatbar';bar.dataset.solareTextFormat='1';
   bar.innerHTML=`<select class="solare-font" aria-label="Tipografía"><option value="inter">Inter</option><option value="arial">Arial</option><option value="georgia">Georgia</option><option value="times">Times New Roman</option><option value="courier">Courier New</option></select><button type="button" class="solare-size-down" title="Reducir tamaño">−</button><input class="solare-size" type="number" min="10" max="72" step="1" aria-label="Tamaño de texto"><span class="unit">px</span><button type="button" class="solare-size-up" title="Aumentar tamaño">＋</button>`;
-  document.body.appendChild(bar);formatBar=bar;
+  bar.insertAdjacentHTML('beforeend','<input type="color" class="solare-bg" title="Color de fondo" aria-label="Color de fondo"><button type="button" class="solare-clear-bg" title="Sin fondo">∅</button>');document.body.appendChild(bar);formatBar=bar;$('.solare-bg',bar).addEventListener('input',e=>{if(activeCard){activeCard.dataset.solareBg=e.target.value;applyBox(activeCard);syncStorage(activeCard,$('.solare-text-editor',activeCard))}});$('.solare-clear-bg',bar).onclick=()=>{if(activeCard){activeCard.dataset.solareBg='transparent';applyBox(activeCard);syncStorage(activeCard,$('.solare-text-editor',activeCard))}};
   const font=$('.solare-font',bar),size=$('.solare-size',bar);
   bar.addEventListener('pointerdown',e=>e.stopPropagation());
   font.addEventListener('change',()=>{if(!activeCard)return;setFormat(activeCard,{font:font.value})});
@@ -116,7 +120,7 @@ function showFormatBar(card){
   const bar=ensureFormatBar();
   $('.solare-font',bar).value=safeFont(card.dataset.solareTextFont||DEFAULT_FONT);
   $('.solare-size',bar).value=clampSize(card.dataset.solareTextSize||DEFAULT_SIZE);
-  requestAnimationFrame(positionFormatBar);
+  $('.solare-bg',bar).value=card.dataset.solareBg==='transparent'?'#ffffff':card.dataset.solareBg||'#ffffff';requestAnimationFrame(positionFormatBar);
 }
 function hideFormatBar(){activeCard=null;formatBar?.classList.remove('show')}
 
@@ -133,7 +137,7 @@ function syncStorage(card,editor){
   const storage=$('textarea',card);if(!storage)return;
   const plain=(editor.innerText||'').replace(/\r/g,'');
   const size=clampSize(card.dataset.solareTextSize||DEFAULT_SIZE),font=safeFont(card.dataset.solareTextFont||DEFAULT_FONT);
-  const encoded=encodeStorage(plain,size,font);
+  const encoded=encodeStorage(plain,size,font,{width:Number(card.dataset.solareWidth)||0,height:Number(card.dataset.solareHeight)||0,bg:card.dataset.solareBg||'transparent'});
   if(storage.value!==encoded){storage.value=encoded;storage.dispatchEvent(new Event('input',{bubbles:true}))}
   remember(card.dataset.nid||'');
 }
@@ -144,6 +148,29 @@ function setFormat(card,patch){
   applyFormat(card,editor);syncStorage(card,editor);showFormatBar(card);
 }
 
+function applyBox(card){
+ const w=Number(card.dataset.solareWidth)||0,h=Number(card.dataset.solareHeight)||0;
+ card.style.setProperty('width',w?w+'px':'auto','important');
+ card.style.setProperty('height',h?h+'px':'auto','important');
+ card.style.setProperty('max-width','1600px','important');
+ card.style.setProperty('background',card.dataset.solareBg||'transparent','important');
+ card.style.setProperty('box-sizing','border-box','important');
+ const ed=$('.solare-text-editor',card);if(ed){ed.style.maxWidth='none';ed.style.minWidth='0';}
+}
+function ensureResize(card){
+ if($('.solare-text-resize',card))return;
+ for(const axis of ['x','xy']){
+ const h=document.createElement('span');h.className='solare-text-resize solare-resize-'+axis;h.title='Redimensionar texto';card.appendChild(h);
+ h.addEventListener('pointerdown',e=>{
+ if(e.button!==0||!$('.tool[data-tool="select"].active'))return;
+ e.preventDefault();e.stopPropagation();h.setPointerCapture(e.pointerId);
+ const startX=e.clientX,startY=e.clientY,w=card.offsetWidth,ht=card.offsetHeight,scale=card.getBoundingClientRect().width/w||1;
+ const move=v=>{card.dataset.solareWidth=String(Math.round(Math.max(90,Math.min(1600,w+(v.clientX-startX)/scale))));if(axis==='xy')card.dataset.solareHeight=String(Math.round(Math.max(32,Math.min(1600,ht+(v.clientY-startY)/scale))));applyBox(card);positionFormatBar()};
+ const end=()=>{h.removeEventListener('pointermove',move);h.removeEventListener('pointerup',end);h.removeEventListener('pointercancel',end);syncStorage(card,$('.solare-text-editor',card));showFormatBar(card)};
+ h.addEventListener('pointermove',move);h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);
+ });
+ }
+}
 function ensureEditor(card,meta){
   let editor=$('.solare-text-editor',card);
   if(!editor){
@@ -157,7 +184,7 @@ function ensureEditor(card,meta){
   }
   card.dataset.solareTextSize=String(meta.size);card.dataset.solareTextFont=meta.font;
   if(editor.dataset.loaded!=='1'){editor.textContent=meta.text||'';editor.dataset.loaded='1'}
-  applyFormat(card,editor);
+  card.dataset.solareWidth=String(meta.width||0);card.dataset.solareHeight=String(meta.height||0);card.dataset.solareBg=meta.bg||'transparent';applyBox(card);applyFormat(card,editor);
   return editor;
 }
 
@@ -173,6 +200,7 @@ function decorate(card,force=false){
   if(!$('.solare-text-handle',card)){
     const h=document.createElement('span');h.className='solare-text-handle';h.textContent='⠿';h.title='Arrastra para mover';card.appendChild(h);
   }
+  ensureResize(card);
   const del=$('.note-delete',card);
   if(del&&!del.dataset.solareTextDeleteBound){
     del.dataset.solareTextDeleteBound='1';
@@ -192,7 +220,7 @@ function initializeNewText(card){
 }
 
 function scan(){
-  const cards=$$('#board .note-card');cards.forEach(c=>decorate(c));
+  const cards=$('#board .note-card');cards.forEach(c=>{if(!decorate(c)&&!$('.solare-note-move',c)){const h=document.createElement('span');h.className='solare-note-move';h.textContent='⠿';h.title='Arrastra para mover la nota';c.appendChild(h)}});
   if(!pending)return;
   const fresh=cards.find(c=>!pending.before.has(c.dataset.nid||'')&&($('textarea',c)?.value||'')==='');
   if(fresh&&initializeNewText(fresh)){pending=null;toast('Texto creado')}
