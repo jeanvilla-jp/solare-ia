@@ -62,3 +62,10 @@
 
 @media(max-width:850px){#dashView{grid-template-columns:1fr}.side{display:none}.dashTop{padding:0 10px}.dashBody{padding:12px}.search{display:none}.welcomeStrip{padding:14px}.welcomeStrip:after{display:none}.cards{grid-template-columns:1fr}.newBoard{padding:0 9px}}
 @media(max-width:980px){.modal{width:calc(100vw - 18px);grid-template-columns:1fr}.modalSide{display:none}.backdrop{padding:9px}.boardCrumb,.sync{display:none}.newPage{padding:0 9px}.boardName{width:42vw}.themePopover{right:8px;left:8px;width:auto}}
+
+/* Canvas: dashboard-inspired default, with a subtle 20px dot grid. */
+#work{background-color:var(--board-canvas);background-image:radial-gradient(var(--canvas-dot,rgba(16,25,35,.14)) .8px,transparent 1px);background-size:20px 20px}
+#work.solareCanvasDark{background-image:radial-gradient(var(--canvas-dot,rgba(255,255,255,.14)) .8px,transparent 1px),radial-gradient(ellipse at 95% 5%,rgba(0,103,255,.055),transparent 50%);background-size:20px 20px,100% 100%}
+#work.solareCanvasDefault{background-color:var(--dash,#101923)}
+#work.solareCanvasDark .solare-text-editor{color:var(--solare-text-contrast,#eaf1f7)!important}
+#work .solare-text-item .solare-text-editor{color:var(--solare-text-contrast,#172033)!important}
