@@ -69,3 +69,42 @@
 #work.solareCanvasDefault{background-color:var(--dash,#101923)}
 #work.solareCanvasDark .solare-text-editor{color:var(--solare-text-contrast,#eaf1f7)!important}
 #work .solare-text-item .solare-text-editor{color:var(--solare-text-contrast,#172033)!important}
+
+/* Project editor chrome — match the dashboard sidebar, not the canvas content. */
+#boardView .boardTop,
+#boardView .tools,
+#boardView .zoom{
+  background:var(--dash-panel,#172532)!important;
+  border-color:var(--dash-line,#2b3a47)!important;
+  color:var(--dash-text,#eef4fa)!important;
+}
+#boardView .boardTop{box-shadow:0 1px 0 rgba(0,0,0,.12)}
+#boardView .tools,#boardView .zoom{box-shadow:0 8px 24px rgba(0,0,0,.20)}
+#boardView .boardTop .boardName{background:transparent!important;color:#f1f5f9!important;caret-color:#f1f5f9}
+#boardView .boardTop .boardCrumb{color:#a2b3c3!important}
+#boardView .boardTop .sync{background:#233544!important;color:#b2c3d1!important}
+#boardView .boardTop .backBtn,
+#boardView .boardTop .topIcon,
+#boardView .tools .tool,
+#boardView .zoom button{background:transparent!important;color:#c0cfdb!important}
+#boardView .tools .tool:hover,
+#boardView .tools .tool.active,
+#boardView .boardTop .backBtn:hover,
+#boardView .boardTop .topIcon:hover,
+#boardView .zoom button:hover{background:#304353!important;color:#f0f6ff!important}
+#boardView .tools .tool.active b{color:#83b5ff!important}
+#boardView .tools .toolSep{background:#344756!important;border-color:#344756!important}
+#boardView .zoom span{color:#e5edf5!important}
+#boardView .boardTop .boardTopActions.phase12UnifiedToolbar #phase6ExportBtn,
+#boardView .boardTop .boardTopActions.phase12UnifiedToolbar #phase3ShareBtn,
+#boardView .boardTop .boardTopActions.phase12UnifiedToolbar .phase7Bell,
+#boardView .boardTop #phase6ExportBtn,
+#boardView .boardTop #phase3ShareBtn,
+#boardView .boardTop .phase7Bell{background:#1e3040!important;border:1px solid #34495a!important;color:#e2ebf3!important;box-shadow:none!important}
+#boardView .boardTop .boardTopActions.phase12UnifiedToolbar #phase6ExportBtn:hover,
+#boardView .boardTop .boardTopActions.phase12UnifiedToolbar #phase3ShareBtn:hover,
+#boardView .boardTop .boardTopActions.phase12UnifiedToolbar .phase7Bell:hover{background:#304353!important;border-color:#54718a!important;color:#fff!important}
+#boardView .boardTop .phase12UnifiedToolbar .phase9Avatar{border-color:#172532!important;box-shadow:0 0 0 1px #40586b!important}
+#boardView .boardTop #newPage{background:#0067ff!important;color:#fff!important;border-color:#0067ff!important}
+#boardView .boardTop #newPage:hover{background:#0057d9!important}
+#boardView .tools button:focus-visible,#boardView .boardTop button:focus-visible,#boardView .zoom button:focus-visible{outline:2px solid #83b5ff;outline-offset:2px}
