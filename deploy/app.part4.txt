@@ -1,8 +1,4 @@
-ground:#0067ff!important;color:#fff;font-size:12px;font-weight:850;box-shadow:none}
-#authView.authSimple .primaryAuth:hover{background:#0057d9!important}
-#authView.authSimple .authMsg{min-height:18px;margin:11px 0 0;text-align:center;font-size:11px;color:#dc3545}
-#authView.authSimple .authMsg.ok{color:#168153}
-#authView.authSimple .authTabs,#authView.authSimple #googleAuth,#authView.authSimple .orDivider,#authView.authSimple #confirmWrap,#authView.authSimple #loginMeta,#authView.authSimple #authLead{display:none!important}
+der,#authView.authSimple #confirmWrap,#authView.authSimple #loginMeta,#authView.authSimple #authLead{display:none!important}
 #authView.authSimple #authSwitchHint{margin-top:14px;text-align:center;font-size:11px;color:#7b8796}
 #authView.authSimple #authSwitchHint button{border:0;background:transparent;padding:0 2px;color:#0067ff;font-size:11px;font-weight:800}
 #authView.authSimple #authSwitchHint button:hover{text-decoration:underline}
@@ -186,4 +182,26 @@ ground:#0067ff!important;color:#fff;font-size:12px;font-weight:850;box-shadow:no
     document.getElementById('authView')?.classList.remove('hidden');
     document.getElementById('dashView')?.classList.add('hidden');
     document.getElementById('boardView')?.classList.add('hidden');
-   
+    document.getElementById('tabLogin')?.click();
+    setTimeout(()=>{
+      msg.textContent=text;
+      msg.classList.toggle('ok',!isError);
+    },0);
+  }
+
+  async function finishSignupConfirmation(){
+    if(confirmationHandled)return;
+    confirmationHandled=true;
+
+    if(confirmationError){
+      showLoginMessage('No pudimos validar ese enlace. Solicita una nueva verificación e inténtalo otra vez.',true);
+      return;
+    }
+
+    const started=Date.now();
+    const waitForApp=async()=>{
+      const dash=document.getElementById('dashView');
+      const logout=document.getElementById('logout');
+      if(dash&&!dash.classList.contains('hidden')&&logout&&typeof logout.onclick==='function'){
+        try{await logout.onclick()}catch(_e){}
+        showLoginMessage('Correo ve
