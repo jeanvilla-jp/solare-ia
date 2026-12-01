@@ -7,6 +7,7 @@ const selected=new Set();
 const rememberedPositions=new Map();
 let drag=null;
 let moveDrag=null;
+let duplicating=false;
 let marquee=null;
 let groupBox=null;
 let badge=null;
@@ -43,7 +44,7 @@ function keyFor(el){
   if(el.classList.contains('note-card'))return `n:${el.dataset.nid||''}`;
   return '';
 }
-function allItems(){return [...document.querySelectorAll('#board .window,#board .note-card')].filter(el=>keyFor(el))}
+function allItems(){return [...document.querySelectorAll('#board .window,#board .note-card')].filter(el=>!el.classList.contains('solareDuplicateGhost')&&keyFor(el))}
 function itemForKey(key){
   const [type,id]=key.split(':');
   if(!id)return null;
@@ -69,6 +70,7 @@ function ensureStyle(){
   const st=document.createElement('style');
   st.id='solareMultiSelectStyle';
   st.textContent=`
+    .solareDuplicateGhost{pointer-events:none!important;opacity:.78;z-index:35!important}.solareDuplicateGhost *{pointer-events:none!important}
     .solareSmartGuide{position:fixed;z-index:75;background:#f05278;pointer-events:none;box-shadow:0 0 1px rgba(240,82,120,.4)}
     .solareMultiSelected{outline:2px solid #8b5cf6!important;outline-offset:5px!important}
     .solareMultiMoving{cursor:grabbing!important;user-select:none!important}
@@ -146,8 +148,13 @@ function canMoveFrom(e,item){
 function startGroupMove(e,item,key){
   if(!selected.has(key))setOnly(key);
   const entries=[...selected].map(k=>{const el=itemForKey(k);return el?{key:k,el,start:parsePos(el)}:null}).filter(Boolean);
-  if(!entries.length)return false;
-  moveDrag={startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY,scale:viewScale(),entries,moved:false};
+  if(!entries.length||duplicating)return false;
+  if(e.altKey){
+    for(const entry of entries){
+      const ghost=entry.el.cloneNode(true);ghost.removeAttribute('data-id');ghost.removeAttribute('data-nid');ghost.removeAttribute('id');ghost.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));ghost.querySelectorAll('[contenteditable]').forEach(x=>x.setAttribute('contenteditable','false'));ghost.classList.add('solareDuplicateGhost');ghost.style.pointerEvents='none';entry.original=entry.el;entry.el=ghost;entry.original.parentElement.appendChild(ghost);
+    }
+  }
+  moveDrag={startX:e.clientX,startY:e.clientY,lastX:e.clientX,lastY:e.clientY,scale:viewScale(),entries,moved:false,duplicate:e.altKey};
   entries.forEach(x=>x.el.classList.add('solareMultiMoving'));
   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
   return true;
@@ -204,7 +211,7 @@ function bind(){
         e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
         toggle(key);return;
       }
-      if(canMoveFrom(e,item)){
+      if(e.altKey&&!e.target.closest?.('button,input,select,.solare-text-resize,.solarePageAnchor')||canMoveFrom(e,item)){
         startGroupMove(e,item,key);return;
       }
       const titleLike=e.target.closest?.('.titlebar,.mhead,.note-card');
@@ -223,7 +230,7 @@ function bind(){
   window.addEventListener('pointermove',e=>{
     if(moveDrag){
       moveDrag.lastX=e.clientX;moveDrag.lastY=e.clientY;
-      const {dx,dy}=snappedDelta(moveDrag,(e.clientX-moveDrag.startX)/moveDrag.scale,(e.clientY-moveDrag.startY)/moveDrag.scale,e.altKey);moveDrag.applied={dx,dy};
+      const {dx,dy}=snappedDelta(moveDrag,(e.clientX-moveDrag.startX)/moveDrag.scale,(e.clientY-moveDrag.startY)/moveDrag.scale,false);moveDrag.applied={dx,dy};
       if(Math.hypot(e.clientX-moveDrag.startX,e.clientY-moveDrag.startY)>2)moveDrag.moved=true;
       moveDrag.entries.forEach(x=>{x.el.style.left=`${x.start.x+dx}px`;x.el.style.top=`${x.start.y+dy}px`});
       scheduleGroup();return;
@@ -244,7 +251,13 @@ function bind(){
   window.addEventListener('pointerup',()=>{
     if(moveDrag){
       const state=moveDrag;moveDrag=null;clearGuides();state.entries.forEach(x=>x.el.classList.remove('solareMultiMoving'));
-      if(state.moved)finishGroupMove(state);else scheduleGroup();
+      if(state.duplicate){
+        state.entries.forEach(x=>x.el.remove());
+        if(state.moved&&!duplicating&&typeof window.solareDuplicateSelection==='function'){
+          duplicating=true;const {dx,dy}=state.applied||{dx:0,dy:0};
+          window.solareDuplicateSelection(state.entries.map(x=>({key:x.key,x:x.start.x+dx,y:x.start.y+dy}))).then(keys=>{if(boardOpen()&&keys.length){selected.clear();keys.forEach(k=>selected.add(k));syncClasses()}}).catch(err=>{console.warn('Solare duplicate',err);toast('No se pudo duplicar')}).finally(()=>{duplicating=false;scheduleGroup()});
+        }else scheduleGroup();
+      }else if(state.moved)finishGroupMove(state);else scheduleGroup();
       return;
     }
     if(!drag)return;
@@ -254,10 +267,10 @@ function bind(){
     scheduleGroup();
   },true);
 
-  window.addEventListener('pointercancel',()=>{clearGuides();if(moveDrag){moveDrag.entries.forEach(x=>{x.el.classList.remove('solareMultiMoving');x.el.style.left=x.start.x+'px';x.el.style.top=x.start.y+'px'});moveDrag=null;scheduleGroup()}});
+  window.addEventListener('pointercancel',()=>{clearGuides();if(moveDrag){moveDrag.entries.forEach(x=>{if(moveDrag.duplicate){x.el.remove();return}x.el.classList.remove('solareMultiMoving');x.el.style.left=x.start.x+'px';x.el.style.top=x.start.y+'px'});moveDrag=null;scheduleGroup()}});
   document.addEventListener('keydown',e=>{
     if(!boardOpen()||modalOpen())return;
-    if(e.key==='Escape'){clearSelection();clearGuides();if(drag){drag=null;if(marquee)marquee.style.display='none'}if(e.target?.closest?.('#board .note-card textarea,#board .solare-text-editor'))e.target.blur();return}
+    if(e.key==='Escape'){if(moveDrag?.duplicate){moveDrag.entries.forEach(x=>x.el.remove());moveDrag=null}clearSelection();clearGuides();if(drag){drag=null;if(marquee)marquee.style.display='none'}if(e.target?.closest?.('#board .note-card textarea,#board .solare-text-editor'))e.target.blur();return}
     if(typingTarget(e.target))return;
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){
       e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();selectAll();return;
