@@ -187,7 +187,7 @@ function bind(){
 
   document.addEventListener('pointerdown',e=>{
     if(!boardOpen()||modalOpen()||!selectTool()||e.button!==0)return;
-    if(e.target.closest?.('.solareConnectionHit,.connection-path,.solareConnectionDeleteBtn'))return;
+    if(e.target.closest?.('.solareConnectionHit,.connection-path,.solareConnectionDeleteBtn,.solare-text-resize,.solarePageAnchor'))return;
     const additive=e.shiftKey||e.ctrlKey||e.metaKey;
     const win=e.target.closest?.('#board .window');
     const note=e.target.closest?.('#board .note-card');
