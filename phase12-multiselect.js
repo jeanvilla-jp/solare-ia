@@ -213,6 +213,7 @@ function bind(){
     }
 
     if(!isCanvasStart(e))return;
+    if(document.activeElement?.closest?.('#board .note-card'))document.activeElement.blur();
     const start={x:e.clientX,y:e.clientY};
     drag={start,current:start,base:new Set(additive?selected:[]),moved:false,additive};
     if(!additive)clearSelection();
@@ -255,7 +256,9 @@ function bind(){
 
   window.addEventListener('pointercancel',()=>{clearGuides();if(moveDrag){moveDrag.entries.forEach(x=>{x.el.classList.remove('solareMultiMoving');x.el.style.left=x.start.x+'px';x.el.style.top=x.start.y+'px'});moveDrag=null;scheduleGroup()}});
   document.addEventListener('keydown',e=>{
-    if(!boardOpen()||modalOpen()||typingTarget(e.target))return;
+    if(!boardOpen()||modalOpen())return;
+    if(e.key==='Escape'){clearSelection();clearGuides();if(drag){drag=null;if(marquee)marquee.style.display='none'}if(e.target?.closest?.('#board .note-card textarea,#board .solare-text-editor'))e.target.blur();return}
+    if(typingTarget(e.target))return;
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){
       e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();selectAll();return;
     }
@@ -269,6 +272,7 @@ function bind(){
     if(!drag&&!moveDrag&&$('#work')?.contains(e.target)&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey)clearSelection();
   });
 
+  window.addEventListener('pointerdown',e=>{if(!boardOpen()||modalOpen()||e.button!==0||e.shiftKey||e.ctrlKey||e.metaKey)return;if(e.target.closest?.('#board .window,#board .note-card,.solare-text-formatbar,.solarePageAnchor,.solareConnectionHit,.connection-path,.solareConnectionDeleteBtn,.spc-hit,.spc-segment-handle,.solarePageConnectorDelete'))return;if($('#work')?.contains(e.target)){const active=document.activeElement;if(active?.closest?.('#board .note-card'))active.blur();clearSelection();}},true);
   const board=$('#board');
   if(board)new MutationObserver(()=>{applyRememberedPositions();syncClasses();scheduleGroup()}).observe(board,{childList:true,subtree:true});
   window.addEventListener('resize',scheduleGroup);
