@@ -220,7 +220,7 @@ function initializeNewText(card){
 }
 
 function scan(){
-  const cards=$('#board .note-card');cards.forEach(c=>{if(!decorate(c)&&!$('.solare-note-move',c)){const h=document.createElement('span');h.className='solare-note-move';h.textContent='⠿';h.title='Arrastra para mover la nota';c.appendChild(h)}});
+  const cards=$$('#board .note-card');cards.forEach(c=>{if(!decorate(c)&&!$('.solare-note-move',c)){const h=document.createElement('span');h.className='solare-note-move';h.textContent='⠿';h.title='Arrastra para mover la nota';c.appendChild(h)}});
   if(!pending)return;
   const fresh=cards.find(c=>!pending.before.has(c.dataset.nid||'')&&($('textarea',c)?.value||'')==='');
   if(fresh&&initializeNewText(fresh)){pending=null;toast('Texto creado')}
@@ -229,7 +229,7 @@ function scan(){
 function requestTextAt(e){
   const work=$('#work'),note=$('.tool[data-tool="note"]');if(!work||!note)return;
   const before=new Set($$('#board .note-card').map(c=>c.dataset.nid||''));pending={before,createdAt:Date.now()};
-  note.click();
+  deactivateText();note.click();
   const ev=new PointerEvent('pointerdown',{bubbles:true,cancelable:true,clientX:e.clientX,clientY:e.clientY,button:0,pointerId:997,pointerType:'mouse',isPrimary:true});work.dispatchEvent(ev);deactivateText();
   setTimeout(()=>{if(pending&&Date.now()-pending.createdAt>3500){pending=null;toast('No se pudo crear el texto')}},3600);
 }
