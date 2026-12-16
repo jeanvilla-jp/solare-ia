@@ -8,7 +8,7 @@
 (async()=>{
 const msg=document.querySelector('#status'),go=document.querySelector('#go'),url=new URL(location.href),params=url.searchParams;
 history.replaceState(null,'',url.pathname);
-const callback='https://solare-ia.vercel.app/oauth-callback.html',issuer='https://oixqitkoxwoglqfugorb.supabase.co/auth/v1',client='PENDING_REGISTRATION',resource='https://solare-ia.eljeipiii.chatgpt.site/mcp';
+const callback='https://solare-ia.vercel.app/oauth-callback.html',issuer='https://oixqitkoxwoglqfugorb.supabase.co/auth/v1',client='dce4f7e1-e677-4f6e-95f7-43c4fbb4b6e3',resource='https://solare-ia.eljeipiii.chatgpt.site/mcp';
 const enc=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll('+','-').replaceAll('/','_').replaceAll('=',''),random=()=>enc(crypto.getRandomValues(new Uint8Array(32)));
 if(top!==self||url.origin+url.pathname!==callback)return;
 try{
