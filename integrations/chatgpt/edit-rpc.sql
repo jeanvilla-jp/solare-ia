@@ -1,4 +1,4 @@
--- Review and test in an isolated Supabase database before installing.
+-- Test in a rolled-back transaction on synthetic records; do not create a second project.
 -- Transactional editing under the authenticated caller's existing RLS.
 -- No new privileged roles, no service_role, no public write permissions.
 create or replace function public.solare_apply_chatgpt_edits(p_board_id uuid,p_operations jsonb)
@@ -8,13 +8,14 @@ as $$
 declare
   op jsonb; action text; item_id uuid; parent_id uuid; target_id uuid;
   affected uuid; backup uuid; changes jsonb:='[]'::jsonb;
-  current_html text; next_text text; next_html text; old_text text;
+  current_html text; next_text text; next_html text;
   px float8; py float8; pos integer; v_title text; role_name text;
 begin
   if auth.uid() is null then raise exception 'authentication_required' using errcode='42501'; end if;
   role_name:=public.get_my_board_role(p_board_id);
   if role_name is null or role_name not in ('owner','editor') then raise exception 'edit_permission_required' using errcode='42501'; end if;
-  if jsonb_typeof(p_operations) is distinct from 'array' or jsonb_array_length(p_operations) not between 1 and 30 or octet_length(p_operations::text)>500000 then
+  if jsonb_typeof(p_operations) is distinct from 'array' then raise exception 'invalid_operations' using errcode='22023'; end if;
+  if jsonb_array_length(p_operations) not between 1 and 30 or octet_length(p_operations::text)>500000 then
     raise exception 'invalid_operations' using errcode='22023';
   end if;
   -- Lock existing rows in this board; exact old values are still required on updates.
@@ -44,7 +45,7 @@ begin
       next_html:=replace(replace(replace(replace(replace(next_text,'&','&amp;'),'<','&lt;'),'>','&gt;'),'"','&quot;'),chr(39),'&#39;');
       next_html:='<p>'||replace(replace(next_html,chr(13),''),chr(10),'<br>')||'</p>';
       if action='append_section_text' then next_html:=current_html||next_html;
-      elsif current_html ~* '<\s*(img|a|video|audio|iframe|object|embed|svg|picture|source|table|canvas|figure|input|button|script|style|form)\y|\b(href|src|data-[a-z]+)\s*=' then
+      elsif regexp_replace(current_html,'</?(p|div|br|strong|b|em|i|u|ul|ol|li|span|h[1-6])\s*/?>','','gi') ~ '[<>]' then
         raise exception 'references_present_use_append';
       end if;
       update public.sections set description_html=next_html where id=item_id and description_html=current_html returning id into affected;
