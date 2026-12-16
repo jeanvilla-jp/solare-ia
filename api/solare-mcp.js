@@ -30,7 +30,7 @@ function shareToken(link) {
  return token;
 }
 function settings(){
- return {key:process.env.SOLARE_SUPABASE_PUBLISHABLE_KEY,resource:process.env.SOLARE_MCP_RESOURCE,client:process.env.SOLARE_MCP_OAUTH_CLIENT_ID};
+ return {key:process.env.SOLARE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY,resource:process.env.SOLARE_MCP_RESOURCE,client:process.env.SOLARE_MCP_OAUTH_CLIENT_ID};
 }
 function writeEnabled(s){return Boolean(s.key&&s.client&&s.resource&&s.resource.startsWith('https://'));}
 async function db(path,{key,access,method='GET',body,prefer}){
