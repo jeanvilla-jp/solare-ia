@@ -8,7 +8,7 @@
 <script>
 (async()=>{
 const msg=document.querySelector('#status'),box=document.querySelector('section'),id=new URLSearchParams(location.search).get('authorization_id');
-const client='PENDING_REGISTRATION',callback='https://solare-ia.eljeipiii.chatgpt.site/oauth/callback';
+const client='PENDING_REGISTRATION',callback='https://solare-ia.vercel.app/oauth-callback.html';
 if(top!==self||location.origin!=='https://solare-ia.vercel.app'||!id||!/^[-a-zA-Z0-9_]{16,200}$/.test(id)){msg.textContent='Inicia la conexión desde Solare IA en ChatGPT.';return}
 if(client==='PENDING_REGISTRATION'){msg.textContent='La conexión todavía no está disponible.';return}
 try{
