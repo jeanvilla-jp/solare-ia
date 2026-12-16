@@ -8,7 +8,7 @@
 <script>
 (async()=>{
 const msg=document.querySelector('#status'),box=document.querySelector('section'),id=new URLSearchParams(location.search).get('authorization_id');
-const client='PENDING_REGISTRATION',callback='https://solare-ia.vercel.app/oauth-callback.html';
+const client='dce4f7e1-e677-4f6e-95f7-43c4fbb4b6e3',callback='https://solare-ia.vercel.app/oauth-callback.html';
 if(top!==self||location.origin!=='https://solare-ia.vercel.app'||!id||!/^[-a-zA-Z0-9_]{16,200}$/.test(id)){msg.textContent='Inicia la conexión desde Solare IA en ChatGPT.';return}
 if(client==='PENDING_REGISTRATION'){msg.textContent='La conexión todavía no está disponible.';return}
 try{
@@ -20,7 +20,8 @@ async function api(path,body){
  if(!r.ok)throw Error();return r.json()
 }
 const user=await api('user'),path='oauth/authorizations/'+encodeURIComponent(id),d=await api(path);
-if(!user.id||user.is_anonymous!==false||d.client?.id!==client||d.redirect_uri!==callback||d.scope!=='openid'||d.user?.id!==user.id){msg.textContent='Solicitud de autorización no reconocida.';return}
+if(d.redirect_url){const u=new URL(d.redirect_url);if(u.origin+u.pathname!==callback||u.username||u.password||u.hash)throw Error();location.replace(u.href);return}
+if(d.authorization_id!==id||!user.id||user.is_anonymous!==false||d.client?.id!==client||d.redirect_uri!==callback||d.scope!=='openid'||d.user?.id!==user.id){msg.textContent='Solicitud de autorización no reconocida.';return}
 msg.textContent='Cuenta de Solare · '+(user.email||user.id);box.hidden=false;
 for(const b of box.querySelectorAll('button'))b.onclick=async()=>{
  box.hidden=true;
