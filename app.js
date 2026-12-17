@@ -111,10 +111,11 @@ function renderAuthMode(mode){
   $('#loginMeta').classList.toggle('hidden',recovery||signup);
   $('#authSwitchHint').classList.toggle('hidden',recovery);
   $('#authTitle').textContent=recovery?'Crea una nueva contraseña':signup?'Crea tu cuenta':'Bienvenido de vuelta';
-  $('#authLead').textContent=recovery?'Define una contraseña nueva para recuperar el acceso.':signup?'Registra tu correo corporativo o crea tu cuenta con Google.':'Accede a tus proyectos y continúa exactamente donde los dejaste.';
+  $('#authLead').classList.remove('hidden');
+  $('#authLead').textContent=recovery?'Define una contraseña nueva para recuperar el acceso.':signup?'Regístrate con tu correo o con Google.':'Inicia sesión para continuar con tus proyectos.';
   $('#authSubmit').textContent=recovery?'Guardar nueva contraseña':signup?'Crear cuenta':'Ingresar';
   $('#googleLabel').textContent=signup?'Crear cuenta con Google':'Continuar con Google';
-  $('#emailLabel').textContent=signup?'Correo corporativo':'Correo';
+  $('#emailLabel').textContent='Correo electrónico';
   $('#passwordLabel').textContent=recovery?'Nueva contraseña':'Contraseña';
   $('#email').disabled=recovery;
   $('#email').classList.toggle('hidden',recovery);
@@ -129,7 +130,7 @@ function renderAuthMode(mode){
 }
 $('#tabLogin').onclick=()=>renderAuthMode('login');
 $('#tabSignup').onclick=()=>renderAuthMode('signup');
-$('#googleAuth').onclick=async()=>{const msg=$('#authMsg');msg.textContent='Conectando con Google…';msg.classList.remove('ok');const{error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}});if(error)msg.textContent=humanAuthError(error.message)};
+$('#googleAuth').onclick=async()=>{const msg=$('#authMsg'),btn=$('#googleAuth');if(btn.disabled)return;btn.disabled=true;msg.textContent='Conectando con Google…';msg.classList.remove('ok');try{const{error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}});if(error)throw error;}catch(error){msg.textContent=humanAuthError(error.message);btn.disabled=false;}};
 
 $('#authForm').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -165,6 +166,7 @@ $('#forgotBtn').onclick=async()=>{
   else{msg.textContent='Te enviamos un enlace para restablecer tu contraseña.';msg.classList.add('ok')}
 };
 function humanAuthError(m=''){
+  if(/provider.*not enabled|unsupported provider|provider.*disabled/i.test(m))return'El acceso con Google todavía no está habilitado. Puedes ingresar con tu correo.';
   if(/Invalid login/i.test(m))return'Correo o contraseña incorrectos.';
   if(/already registered/i.test(m))return'Este correo ya tiene una cuenta.';
   if(/Passwords do not match/i.test(m))return'Las contraseñas no coinciden.';
