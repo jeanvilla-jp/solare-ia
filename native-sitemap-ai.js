@@ -1,0 +1,54 @@
+(function(){
+'use strict';
+const button=document.getElementById('nativeAiButton');
+if(!button)return;
+const dialog=document.createElement('dialog');dialog.className='solareAiPanel';dialog.setAttribute('aria-labelledby','solareAiTitle');document.body.append(dialog);
+const el=(tag,cls,text)=>{const d=document.createElement(tag);if(cls)d.className=cls;if(text!==undefined)d.textContent=text;return d};
+const header=el('header','solareAiHead'),title=el('h2','','Análisis de sitemap'),close=el('button','solareAiClose','×');title.id='solareAiTitle';close.type='button';close.setAttribute('aria-label','Cerrar análisis');header.append(title,close);
+const body=el('div','solareAiBody'),footer=el('footer','solareAiFoot');dialog.append(header,body,footer);
+let ctx,active,report,busy=false,selected=new Set(),message;
+function setBusy(value){busy=value;button.disabled=value;close.disabled=value;}
+function setMessage(text){if(message)message.textContent=text}
+function action(text,fn,cls='solareAiPrimary'){const b=el('button',cls,text);b.type='button';b.onclick=fn;return b}
+const labels={none:'Solo recomendación',rename_page:'Renombrar ventana',rename_section:'Renombrar sección',append_section_text:'Agregar contenido',add_section:'Crear sección',add_page:'Crear ventana'};
+function frame(){
+ body.replaceChildren();footer.replaceChildren();
+ body.append(el('div','solareAiEyebrow','SOLARE IA · INTELIGENCIA ARTIFICIAL'),el('h3','',active.title),el('p','solareAiIntro','Revisa la arquitectura, experiencia de usuario, navegación, contenido y oportunidades de mejora. Ningún cambio se realiza sin tu aprobación.'));
+ message=el('p','solareAiMessage','');message.setAttribute('role','status');body.append(message);
+}
+function intro(){
+ frame();
+ body.append(el('div','solareAiNotice','Este análisis usa GPT-5.4 mini. Al analizar, se enviarán a OpenAI los textos y estructura del tablero, no las imágenes ni los comentarios. Se descontará el consumo de tu saldo de API. Disponible inicialmente para la cuenta propietaria autorizada.'));
+ const b=action('Analizar sitemap',async()=>{
+  if(busy)return;b.disabled=true;setBusy(true);setMessage('Analizando la estructura y el contenido…');
+  try{report=await ctx.request({action:'analyze',board_id:active.id,confirm_cost:true});selected.clear();renderReport()}
+  catch(e){setMessage(e.message);b.disabled=false}finally{setBusy(false)}
+ });footer.append(b);
+}
+function renderReport(){
+ frame();
+ const overview=el('section','solareAiOverview');overview.append(el('div','solareAiEyebrow','RESUMEN DEL ANÁLISIS'),el('p','',report.summary));
+ const cost=report.usage;overview.append(el('small','',report.counts.pages+' ventanas · '+report.counts.sections+' secciones · '+cost.input_tokens+' tokens entrada / '+cost.output_tokens+' salida · aprox. $'+cost.estimated_usd.toFixed(4)));body.append(overview);
+ const heading=el('h3','','Recomendaciones');body.append(heading);
+ const apply=action('Aplicar 0 seleccionadas',async()=>{
+  if(busy||!selected.size||!confirm('¿Aplicar únicamente las '+selected.size+' mejoras seleccionadas? Se guardará una versión previa.'))return;
+  setBusy(true);apply.disabled=true;setMessage('Guardando mejoras…');
+  try{const r=await ctx.request({action:'apply',board_id:active.id,revision:report.revision,findings:[...selected].map(i=>report.findings[i]),confirm_apply:true});
+   await ctx.refresh(active.id);report=null;selected.clear();frame();body.append(el('div','solareAiNotice',r.applied+' operaciones guardadas. '+(r.verified?'Persistencia verificada.':'Recarga y verifica antes de repetir.')));footer.append(action('Cerrar',()=>dialog.close()));}
+  catch(e){setMessage(e.message);apply.disabled=false}finally{setBusy(false)}
+ });
+ apply.disabled=true;
+ report.findings.forEach((f,i)=>{
+  const card=el('article','solareAiFinding'),top=el('div','solareAiFindingTop');
+  const priority=el('span','solareAiPriority',f.priority);top.append(priority,el('span','solareAiType',labels[f.kind]||f.kind));
+  if(f.kind!=='none'){const check=el('input');check.type='checkbox';check.setAttribute('aria-label','Seleccionar recomendación '+(i+1));check.onchange=()=>{if(check.checked)selected.add(i);else selected.delete(i);apply.disabled=!selected.size;apply.textContent='Aplicar '+selected.size+' seleccionadas'};top.append(check)}
+  card.append(top,el('p','',f.rationale));if(f.title)card.append(el('strong','',f.title));if(f.text)card.append(el('div','solareAiProposed',f.text));body.append(card);
+ });
+ if(!report.findings.length)body.append(el('p','','No se detectaron mejoras concretas.'));
+ footer.append(action('Volver',intro,'solareAiSecondary'),apply);
+}
+button.addEventListener('click',()=>{ctx=window.solareNativeAIContext;active=ctx?.board();if(!active)return;report=null;selected.clear();intro();dialog.showModal()});
+close.onclick=()=>{if(!busy)dialog.close()};
+dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
+dialog.addEventListener('keydown',e=>e.stopPropagation());
+})();
