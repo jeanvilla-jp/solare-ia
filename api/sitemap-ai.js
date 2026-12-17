@@ -7,7 +7,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_INPUT=90000, MAX_OUTPUT=3500;
 class HttpError extends Error{constructor(status,message){super(message);this.status=status}}
 const fail=(status,message)=>{throw new HttpError(status,message)};
-function settings(){return {key:process.env.VITE_SUPABASE_PUBLISHABLE_KEY,apiKey:process.env.OPENAI_API_KEY}}
+function settings(){return {key:process.env.VITE_SUPABASE_PUBLISHABLE_KEY,apiKey:process.env.OPENAI_API_KEY,authorizedUserId:process.env.SOLARE_AI_AUTHORIZED_USER_ID}}
 async function db(path,auth,body){
  const r=await fetch(BASE+path,{method:body===undefined?'GET':'POST',headers:{apikey:auth.key,Authorization:'Bearer '+auth.token,Accept:'application/json',...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body),redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)});
  if(!r.ok)fail(r.status===401?401:r.status===403?403:502,'Supabase no pudo completar la operación. Comprueba tu sesión y permisos.');
@@ -168,7 +168,7 @@ async function handler(req,res){
   if(req.method!=='POST')fail(405,'Método no permitido.');
   const env=process.env.VERCEL_ENV;
   if(!['preview','production'].includes(env))fail(503,'La IA no está habilitada en este entorno.');
-  const cfg=settings();if(!cfg.key||!cfg.apiKey)fail(503,'La IA no está configurada en este entorno.');
+  const cfg=settings();if(!cfg.key||!cfg.apiKey||!UUID.test(cfg.authorizedUserId||''))fail(503,'La IA no está configurada en este entorno.');
   const match=/^Bearer ([A-Za-z0-9._~-]+)$/.exec(req.headers.authorization||'');
   if(!match)fail(401,'Inicia sesión en Solare.');
   const auth={key:cfg.key,token:match[1]};
@@ -177,8 +177,8 @@ async function handler(req,res){
   if(env==='preview'&&body.board_id!==TEST_BOARD)fail(403,'Preview solo admite PRUEBA CHAT GPT.');
   const user=await db('/auth/v1/user',auth);
   if(!UUID.test(user?.id||'')||user.is_anonymous!==false)fail(401,'Se requiere una cuenta autenticada.');
-  const access=await rows('boards',{select:'id,owner_id',id:'eq.'+TEST_BOARD},auth,1);
-  if(access.length!==1||access[0].owner_id!==user.id)fail(403,'La IA con saldo compartido está habilitada inicialmente solo para el propietario autorizado.');
+  // Authorize the verified account, never the existence or ownership of a disposable board.
+  if(user.id!==cfg.authorizedUserId)fail(403,'La IA está disponible únicamente para la cuenta autorizada.');
   const role=await rpc('get_my_board_role',{p_board_id:body.board_id},auth);
   if(role!=='owner')fail(403,'La IA está reservada al propietario del tablero.');
   const s=await snapshot(body.board_id,auth);

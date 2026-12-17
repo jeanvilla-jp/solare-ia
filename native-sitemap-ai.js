@@ -10,7 +10,7 @@ let ctx,active,report,busy=false,selected=new Set(),message,mode='complete';
 const modes=[{id:'complete',title:'Análisis completo',description:'Estructura, contenido y referencias visuales.',icon:'sparkles',action:'Iniciar análisis'},{id:'structure',title:'Estructura y contenido',description:'Arquitectura, jerarquía, navegación y textos.',icon:'layout',action:'Analizar estructura'},{id:'references',title:'Referencias web',description:'Color, tipografía, composición y componentes.',icon:'globe',action:'Buscar referencias'}];
 function glyph(name){return window.solareIconoir(name)||document.createElement('span')}
 function setBusy(value){busy=value;button.disabled=value;close.disabled=value;}
-function setMessage(text){if(message)message.textContent=text}
+function setMessage(text,error=false){if(message){message.textContent=text;message.classList.toggle('is-error',error);message.setAttribute('role',error?'alert':'status')}}
 function action(text,fn,cls='solareAiPrimary'){const b=el('button',cls,text);b.type='button';b.onclick=fn;return b}
 const labels={none:'Solo recomendación',rename_page:'Renombrar ventana',rename_section:'Renombrar sección',append_section_text:'Agregar contenido',add_section:'Crear sección',add_page:'Crear ventana',add_reference:'Referencia visual'};
 function frame(isIntro=false){
@@ -24,9 +24,9 @@ function intro(){
  hero.append(mark,el('h3','','¿Qué quieres analizar?'),el('p','','Elige el enfoque de la IA para este proyecto.'));body.append(hero);
  const group=el('fieldset','solareAiModes');const legend=el('legend','solareAiSrOnly','Tipo de análisis');group.append(legend);
  const b=action(modes.find(m=>m.id===mode).action,async()=>{
-  if(busy)return;b.disabled=true;setBusy(true);group.disabled=true;setMessage(mode==='references'?'Preparando referencias de diseño web…':'Analizando tu sitemap…');
+  if(busy)return;b.disabled=true;setBusy(true);group.disabled=true;b.textContent='Analizando…';setMessage(mode==='references'?'Preparando referencias de diseño web…':'Analizando tu sitemap…');
   try{report=await ctx.request({action:'analyze',board_id:active.id,confirm_cost:true,mode});selected.clear();renderReport()}
-  catch(e){setMessage(e.message);b.disabled=false;group.disabled=false}finally{setBusy(false)}
+  catch(e){setMessage(e?.message||'No se pudo completar el análisis.',true);b.disabled=false;group.disabled=false;b.textContent=modes.find(m=>m.id===mode).action;}finally{setBusy(false)}
  });
  for(const m of modes){
   const label=el('label','solareAiMode'),radio=el('input');radio.type='radio';radio.name='solare-ai-mode';radio.value=m.id;radio.checked=mode===m.id;

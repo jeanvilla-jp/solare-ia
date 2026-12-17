@@ -22,3 +22,26 @@ test('no permite reemplazar el link de catálogo con URL del cliente',()=>{const
 const {analysisMode,matchesMode}=require('../api/sitemap-ai.js');
 test('validates selected analysis scope and preserves backwards compatibility',()=>{assert.equal(analysisMode(undefined),'complete');assert.equal(analysisMode('references'),'references');assert.equal(analysisMode('structure'),'structure');assert.throws(()=>analysisMode('anything'));assert.throws(()=>analysisMode('__proto__'))});
 test('reference-only scope cannot return structure edits, structure excludes references',()=>{assert.equal(matchesMode({kind:'add_reference'},'references'),true);assert.equal(matchesMode({kind:'add_page'},'references'),false);assert.equal(matchesMode({kind:'add_reference'},'structure'),false);assert.equal(matchesMode({kind:'add_page'},'structure'),true);assert.equal(matchesMode({kind:'add_reference'},'complete'),true)});
+
+test('native AI authorization is tied to authenticated user, not the test board',async()=>{
+ const handler=require('../api/sitemap-ai.js');
+ const owner='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',board='33333333-3333-4333-8333-333333333333';
+ const vars={VERCEL_ENV:'production',VITE_SUPABASE_PUBLISHABLE_KEY:'mock',OPENAI_API_KEY:'mock',SOLARE_AI_AUTHORIZED_USER_ID:owner};
+ const old=Object.fromEntries(Object.keys(vars).map(k=>[k,process.env[k]]));Object.assign(process.env,vars);
+ const original=global.fetch;let user=owner,role='owner',boardOwner=owner,calls=[];
+ global.fetch=async url=>{
+  const u=new URL(url);calls.push(u.pathname+u.search);
+  if(u.pathname==='/auth/v1/user')return Response.json({id:user,is_anonymous:false});
+  if(u.pathname.endsWith('/rpc/get_my_board_role'))return Response.json(role);
+  if(u.pathname.endsWith('/boards')){assert.equal(u.searchParams.get('id'),'eq.'+board);return Response.json([{id:board,title:'Proyecto',owner_id:boardOwner}])}
+  return Response.json([]);
+ };
+ async function call(){let status,payload;const res={setHeader(){},status(n){status=n;return this},json(v){payload=v;return this}};await handler({method:'POST',headers:{authorization:'Bearer mock'},body:{action:'status',board_id:board}},res);return{status,payload}}
+ try{
+  assert.equal((await call()).status,200);assert.ok(calls.every(c=>!c.includes('9478aa3f')));
+  user=other;calls=[];assert.equal((await call()).status,403);assert.equal(calls.length,1);
+  user=owner;role='editor';assert.equal((await call()).status,403);
+  role='owner';boardOwner=other;assert.equal((await call()).status,403);
+  delete process.env.SOLARE_AI_AUTHORIZED_USER_ID;calls=[];assert.equal((await call()).status,503);assert.equal(calls.length,0);
+ }finally{global.fetch=original;for(const[k,v]of Object.entries(old)){if(v===undefined)delete process.env[k];else process.env[k]=v}}
+});
