@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="./phase12-ux.css?v=20260908c">
 <link rel="stylesheet" href="./phase12-menu-layer.css?v=20260910a">
 <link rel="stylesheet" href="./native-sitemap-ai.css?v=5">
-<link rel="stylesheet" href="./solare-identity.css?v=5">
+<link rel="stylesheet" href="./solare-identity.css?v=6">
 </head><body class="solareIdentity">
 
 <section id="authView" class="authSimple">
@@ -113,15 +113,16 @@
 <button id="redo" class="hidden" type="button" tabindex="-1" aria-hidden="true"></button>
 <div id="toast" class="toast hidden"></div>
 
-<script src="./phase3-owner.js?v=20260908-boardresolve1"></script>
-<script src="./phase5-teams.js"></script>
-<script src="./phase5-team-dashboard.js"></script>
+<script src="./phase3-owner.js?v=dialog6"></script>
+<script src="./phase5-teams.js?v=dialog6"></script>
+<script src="./phase5-team-dashboard.js?v=dialog6"></script>
 <script src="./phase9-collaboration.js?v=20260908-boardresolve1"></script>
 <script src="./phase10-comments.js?v=20260908-commentsync1"></script>
-<script src="./phase11-history.js?v=20260908c"></script>
-<script src="./app.js?v=auth5"></script>
+<script src="./phase11-history.js?v=dialog6"></script>
+<script src="./solare-dialogs.js?v=1"></script>
+<script src="./app.js?v=dialog6"></script>
 <script src="./solare-identity.js?v=4"></script>
-<script src="./native-sitemap-ai.js?v=6"></script>
+<script src="./native-sitemap-ai.js?v=7"></script>
 <script src="./phase4-owner.js"></script>
 <script src="./phase6-export.js"></script>
 <script src="./phase7-notifications.js?v=20260908-sharecenter2"></script>
@@ -137,7 +138,7 @@
 <script>
 document.addEventListener('keydown',function(e){
   const board=document.getElementById('boardView');
-  if(!board||board.classList.contains('hidden'))return;
+  if(!board||board.classList.contains('hidden')||document.querySelector('dialog[open]'))return;
   const typing=['INPUT','TEXTAREA'].includes(e.target?.tagName)||e.target?.isContentEditable;
   if(typing||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='z')return;
   e.preventDefault();e.stopImmediatePropagation();

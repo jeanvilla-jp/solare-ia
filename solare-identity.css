@@ -234,3 +234,33 @@
 #authView.authSimple .hidden{display:none!important}
 #authView.authSimple button:focus-visible{outline:2px solid #a5caff;outline-offset:3px}
 @media(max-width:520px){#authView.authSimple{padding:18px!important}#authView.authSimple .authSimpleWrap{gap:18px!important}#authView.authSimple .authCard{padding:24px 20px!important;border-radius:15px!important}#authView.authSimple h2{font-size:23px!important}}
+
+/* Native Solare dialogs and project menus. */
+.solareConfirmDialog{width:min(420px,calc(100vw - 32px));max-width:calc(100vw - 32px);box-sizing:border-box;padding:26px;border:1px solid #3b5571;border-radius:18px;background:#192c42;color:#f2f6fc;box-shadow:0 25px 85px #07111dcc;font-family:var(--si-font);margin:auto}
+.solareConfirmDialog::backdrop{background:#060f1ca8;backdrop-filter:blur(4px)}
+.solareConfirmIcon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#29496d;color:#a8ceff;margin-bottom:16px}
+.solareConfirmIcon.danger{background:#643643;color:#ffc2c5}.solareConfirmIcon svg{width:23px!important;height:23px!important}
+.solareConfirmDialog h2{font-size:20px;letter-spacing:-.025em;margin:0 0 10px;font-weight:680}
+.solareConfirmDialog p{font-size:13px;color:#b5c8dc;line-height:1.65;margin:0;overflow-wrap:anywhere}
+.solareConfirmActions{display:flex;gap:9px;margin-top:25px;justify-content:flex-end;flex-wrap:wrap}
+.solareConfirmActions button{padding:11px 16px;border-radius:9px;font-size:12px;font-weight:650;min-height:40px;cursor:pointer}
+.solareConfirmCancel{background:#223a54;color:#e0ecfa;border:1px solid #47617e}
+.solareConfirmAccept{background:#0067ff;color:#fff;border:1px solid #0067ff}.solareConfirmAccept.danger{background:#c73f4b;border-color:#c73f4b}
+.solareConfirmCancel:hover{background:#304a65}.solareConfirmAccept:hover{filter:brightness(1.1)}
+.solareConfirmActions button:focus-visible{outline:2px solid #a5caff;outline-offset:3px}
+.solareProjectMenu{position:fixed;z-index:99999;width:218px;padding:6px;border-radius:11px;background:#1c3046;border:1px solid #3a5571;color:#eaf3ff;box-shadow:0 15px 40px #08101c88;font:12px var(--si-font)}
+.solareProjectMenuTitle{padding:9px 9px 7px;font-weight:650;color:#aabdd3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid #344d68;margin-bottom:4px}
+.solareProjectMenu button{width:100%;display:flex;align-items:center;gap:9px;border:0;border-radius:7px;background:transparent;color:#e5effc;text-align:left;padding:10px;cursor:pointer;font-size:12px}
+.solareProjectMenu button:hover,.solareProjectMenu button:focus-visible{background:#2a4563}.solareProjectMenu button.danger{color:#ffb9bf}
+.solareProjectMenu svg{width:17px!important;height:17px!important}
+.solareProjectActionCard{position:relative}.solareProjectMore{width:29px;height:29px;display:grid;place-items:center;border-radius:7px;border:1px solid #47617e;background:#1b3048;color:#d9e8fa;cursor:pointer;flex:none}
+.solareProjectActionCard>.solareProjectMore{position:absolute;top:9px;right:9px;z-index:3}
+.solareProjectMore:hover{background:#365677;color:white}.solareProjectMore svg{width:17px!important;height:17px!important}
+.solareProjectListWrap{display:flex;align-items:center;gap:2px}.solareProjectListWrap>.boardListItem{flex:1;min-width:0}.solareProjectListWrap>.solareProjectMore{border:0;background:transparent;width:26px;height:30px;color:#9bb5d4}
+.solareProjectListWrap:hover>.solareProjectMore,.solareProjectListWrap>.solareProjectMore:focus-visible{background:#2b4663;color:#fff}
+.solareUndoNotice{position:fixed;z-index:99990;left:50%;bottom:88px;transform:translateX(-50%);display:flex;align-items:center;gap:18px;max-width:calc(100vw - 28px);padding:12px 15px;border:1px solid #466482;border-radius:12px;background:#1b3048;color:#f0f6ff;box-shadow:0 12px 35px #07101d77;font:13px var(--si-font)}
+.solareUndoNotice strong,.solareUndoNotice small{display:block}.solareUndoNotice small{color:#adc0d6;font-size:11px;margin-top:4px}.solareUndoNotice button{border:0;border-radius:8px;background:#0067ff;color:#fff;font-size:12px;font-weight:650;padding:9px 13px;cursor:pointer}
+.solareIdentity .phase11TrashPanel,.solareIdentity .phase5TeamPanel,.solareIdentity .phase5CreateCard,.solareIdentity .phase8Panel,.solareIdentity .phase5MoveCard,.solareIdentity .phase3SharePopover,.solareIdentity .modal,.solareIdentity .solareAiPanel{border-radius:16px!important;box-shadow:0 24px 80px #07111d55!important;border-color:#cbd7e5!important}
+.solareIdentity .phase11TrashBackdrop,.solareIdentity .phase5CreateBackdrop,.solareIdentity .phase5TeamBackdrop,.solareIdentity .phase8Backdrop,.solareIdentity .phase5MoveBackdrop,.solareIdentity .backdrop{background:#07111d88!important;backdrop-filter:blur(4px)}
+.solareIdentity .phase11TrashPanel button,.solareIdentity .phase5TeamPanel button,.solareIdentity .phase5CreateCard button,.solareIdentity .phase8Panel button,.solareIdentity .phase5MoveCard button,.solareIdentity .phase3SharePopover button{border-radius:8px}
+@media(max-width:520px){.solareConfirmDialog{padding:22px}.solareConfirmActions{display:grid;grid-template-columns:1fr}.solareConfirmActions .solareConfirmCancel{order:2}.solareUndoNotice{bottom:76px;gap:10px}}

@@ -45,7 +45,7 @@ function renderReport(){
  const cost=report.usage;overview.append(el('small','',report.counts.pages+' ventanas · '+report.counts.sections+' secciones · '+cost.input_tokens+' tokens entrada / '+cost.output_tokens+' salida · aprox. $'+cost.estimated_usd.toFixed(4)));body.append(overview);
  const heading=el('h3','','Recomendaciones');body.append(heading);
  const apply=action('Aplicar 0 seleccionadas',async()=>{
-  if(busy||!selected.size||!confirm('¿Aplicar únicamente las '+selected.size+' mejoras seleccionadas? Se guardará una versión previa.'))return;
+  if(busy||!selected.size||!await window.solareConfirm({title:'¿Aplicar mejoras?',message:'Se aplicarán las '+selected.size+' recomendaciones seleccionadas. Se guardará una versión previa.',action:'Aplicar mejoras'}))return;
   setBusy(true);apply.disabled=true;setMessage('Guardando mejoras…');
   try{const r=await ctx.request({action:'apply',board_id:active.id,revision:report.revision,findings:[...selected].map(i=>report.findings[i]),confirm_apply:true});
    await ctx.refresh(active.id);report=null;selected.clear();frame();body.append(el('div','solareAiNotice',r.applied+' operaciones guardadas. '+(r.verified?'Persistencia verificada.':'Recarga y verifica antes de repetir.')));footer.append(action('Cerrar',()=>dialog.close()));}

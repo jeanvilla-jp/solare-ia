@@ -45,7 +45,7 @@ function watchBoard(row){
  stopLive();
  const job=live={id:row.id,stamp:row.mcp_sync_revision??null,online:false,seq:0};
  const active=()=>live===job&&S?.id===job.id&&!boardView.classList.contains('hidden');
- const busy=()=>held||drag||pan||sectionDrag||noteDrag||currentSection||linkSource||
+ const busy=()=>pendingDelete||held||drag||pan||sectionDrag||noteDrag||currentSection||linkSource||
   document.activeElement?.matches('input,textarea,[contenteditable=true]')||
   !menu.classList.contains('hidden')||/Guardando|Cargando/.test($('#syncState').textContent);
  function queue(delay=160){
@@ -93,7 +93,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)live?.queu
 window.addEventListener('online',()=>live?.queue(0));
 window.addEventListener('focus',()=>live?.queue(0));
 
-function showOnly(which){if(which!==boardView)stopLive();authView.classList.add('hidden');dashView.classList.add('hidden');boardView.classList.add('hidden');which.classList.remove('hidden');setBrowserTitle(which===boardView?S?.title:'')}
+function showOnly(which){if(which!==boardView){cancelPendingDelete(false);stopLive();}authView.classList.add('hidden');dashView.classList.add('hidden');boardView.classList.add('hidden');which.classList.remove('hidden');setBrowserTitle(which===boardView?S?.title:'')}
 function dbSectionToState(s){return{...s,desc:s.description_html||'',star:s.starred,watch:s.watching,tags:s.tags||[],comments:s.comments||[],activity:s.activity||[]}}
 function stateSectionToDb(s){return{title:s.title,description_html:s.desc||'',assignee:s.assignee||'',color:s.color,position:s.position??0,starred:!!s.star,watching:!!s.watch}}
 
@@ -207,16 +207,23 @@ $('#logout').onclick=async()=>{await supabase.auth.signOut()};
 
 
 /* DASHBOARD */
-async function loadBoards(){const{data,error}=await supabase.from('boards').select('id,title,updated_at,created_at,cam_x,cam_y,cam_zoom').order('updated_at',{ascending:false});if(error){toast(error.message);return}boards=data||[];renderDashboard()}
+async function loadBoards(){const{data,error}=await supabase.from('boards') .select('id,title,owner_id,updated_at,created_at,cam_x,cam_y,cam_zoom').is('deleted_at',null).order('updated_at',{ascending:false});if(error){toast(error.message);return}boards=data||[];renderDashboard()}
 function gradientFor(text=''){let h=0;for(const ch of text)h=(h*31+ch.charCodeAt(0))>>>0;const pairs=[['#6d5dfc','#19c5a3'],['#1ba7d8','#8b5cf6'],['#ef5a70','#f59e0b'],['#0f766e','#2563eb'],['#7c3aed','#ec4899']];return pairs[h%pairs.length]}
 function timeAgo(date){const ms=Date.now()-new Date(date).getTime(),m=Math.floor(ms/60000);if(m<1)return'Ahora';if(m<60)return`Hace ${m} min`;const h=Math.floor(m/60);if(h<24)return`Hace ${h} h`;const d=Math.floor(h/24);return d===1?'Ayer':`Hace ${d} días`}
-function boardCard(b){const [g1,g2]=gradientFor(b.title);const el=document.createElement('article');el.className='boardCard';el.style.setProperty('--g1',g1);el.style.setProperty('--g2',g2);el.innerHTML=`<div class="cardVisual"><div class="structure"><span class="stackMini"><i></i><i></i><i></i><i></i></span><span class="stackMini"><i></i><i></i><i></i></span><span class="stackMini"><i></i><i></i></span></div></div><div class="cardInfo"><div class="cardInfoText"><b></b><span>${timeAgo(b.updated_at)}</span></div><div class="openArrow">›</div></div>`;el.querySelector('b').textContent=b.title;el.onclick=()=>openBoard(b.id);return el}
-function renderDashboard(filter=''){const f=filter.trim().toLowerCase();const visible=boards.filter(b=>!f||b.title.toLowerCase().includes(f));$('#cards').innerHTML='';$('#boardList').innerHTML='';$('#boardCount').textContent=`${boards.length} ${boards.length===1?'proyecto':'proyectos'}`;visible.forEach(b=>$('#cards').appendChild(boardCard(b)));const create=document.createElement('button');create.className='createProjectCard';create.innerHTML='<strong>＋ Crear nuevo proyecto</strong><span>Empieza con un canvas completamente en blanco.</span>';create.onclick=()=>$('#newBoard').click();$('#cards').appendChild(create);if(!visible.length&&f){const e=document.createElement('div');e.className='emptyDash';e.innerHTML='<b>No encontramos ese proyecto.</b><span>Prueba con otro nombre.</span>';$('#cards').appendChild(e)}boards.slice(0,9).forEach(b=>{const btn=document.createElement('button');btn.className='boardListItem';btn.textContent=b.title;btn.onclick=()=>openBoard(b.id);$('#boardList').appendChild(btn)})}
+async function requestTrashProject(b){
+ if(!b||b.owner_id!==currentUser?.id){toast('Solo el propietario puede eliminar este proyecto.');return}
+ if(!await window.solareConfirm({title:'¿Eliminar proyecto?',message:'«'+b.title+'» se moverá a la papelera. Puedes restaurarlo desde allí.',action:'Mover a la papelera',danger:true}))return;
+ const {data,error}=await supabase.rpc('trash_board',{p_board_id:b.id});if(error||data!==true){toast('No se pudo eliminar el proyecto. '+(error?.message||''));return}await loadBoards();toast('Proyecto movido a la papelera.');window.dispatchEvent(new Event('solare:projects-changed'));
+}
+window.solareTrashProject=requestTrashProject;
+function attachProjectActions(node,b,list=false){window.solareProjectActions?.(node,b,{list,open:()=>openBoard(b.id),remove:b.owner_id===currentUser?.id?()=>requestTrashProject(b):null})}
+function boardCard(b){const [g1,g2]=gradientFor(b.title);const el=document.createElement('article');el.className='boardCard';el.style.setProperty('--g1',g1);el.style.setProperty('--g2',g2);el.innerHTML=`<div class="cardVisual"><div class="structure"><span class="stackMini"><i></i><i></i><i></i><i></i></span><span class="stackMini"><i></i><i></i><i></i></span><span class="stackMini"><i></i><i></i></span></div></div><div class="cardInfo"><div class="cardInfoText"><b></b><span>${timeAgo(b.updated_at)}</span></div><div class="openArrow">›</div></div>`;el.querySelector('b').textContent=b.title;el.onclick=()=>openBoard(b.id);queueMicrotask(()=>{if(el.isConnected)attachProjectActions(el,b)});return el}
+function renderDashboard(filter=''){const f=filter.trim().toLowerCase();const visible=boards.filter(b=>!f||b.title.toLowerCase().includes(f));$('#cards').innerHTML='';$('#boardList').innerHTML='';$('#boardCount').textContent=`${boards.length} ${boards.length===1?'proyecto':'proyectos'}`;visible.forEach(b=>$('#cards').appendChild(boardCard(b)));const create=document.createElement('button');create.className='createProjectCard';create.innerHTML='<strong>＋ Crear nuevo proyecto</strong><span>Empieza con un canvas completamente en blanco.</span>';create.onclick=()=>$('#newBoard').click();$('#cards').appendChild(create);if(!visible.length&&f){const e=document.createElement('div');e.className='emptyDash';e.innerHTML='<b>No encontramos ese proyecto.</b><span>Prueba con otro nombre.</span>';$('#cards').appendChild(e)}boards.slice(0,9).forEach(b=>{const btn=document.createElement('button');btn.className='boardListItem';btn.textContent=b.title;btn.onclick=()=>openBoard(b.id);$('#boardList').appendChild(btn);attachProjectActions(btn,b,true)})}
 $('#searchBoards').oninput=e=>renderDashboard(e.target.value);
 $('#newBoard').onclick=async()=>{setSync('Creando…');const{data,error}=await supabase.from('boards').insert({owner_id:currentUser.id,title:'Sin título'}).select().single();if(error){toast(error.message);return}boards.unshift(data);await openBoard(data.id,true)};
 
 /* BOARD LOAD */
-async function openBoard(id,focusName=false){setSync('Cargando…');const{data:b,error}=await supabase.from('boards').select('*').eq('id',id).single();if(error){toast(error.message);return}const{data:pages,error:pe}=await supabase.from('pages').select('*').eq('board_id',id).order('created_at');if(pe){toast(pe.message);return}let sections=[];const pageIds=(pages||[]).map(p=>p.id);if(pageIds.length){const{data:s,error:se}=await supabase.from('sections').select('*').in('page_id',pageIds).order('position');if(se){toast(se.message);return}sections=s||[]}const sectionIds=sections.map(s=>s.id);let tagRows=[],commentRows=[],activityRows=[];if(sectionIds.length){const [t,c,a]=await Promise.all([supabase.from('section_tags').select('*').in('section_id',sectionIds),supabase.from('comments').select('*').in('section_id',sectionIds).order('created_at'),supabase.from('activity').select('*').in('section_id',sectionIds).order('created_at',{ascending:false})]);tagRows=t.data||[];commentRows=c.data||[];activityRows=a.data||[]}
+async function openBoard(id,focusName=false){if(pendingDelete?.committing)return;cancelPendingDelete(false);setSync('Cargando…');const{data:b,error}=await supabase.from('boards').select('*').eq('id',id).single();if(error){toast(error.message);return}const{data:pages,error:pe}=await supabase.from('pages').select('*').eq('board_id',id).order('created_at');if(pe){toast(pe.message);return}let sections=[];const pageIds=(pages||[]).map(p=>p.id);if(pageIds.length){const{data:s,error:se}=await supabase.from('sections').select('*').in('page_id',pageIds).order('position');if(se){toast(se.message);return}sections=s||[]}const sectionIds=sections.map(s=>s.id);let tagRows=[],commentRows=[],activityRows=[];if(sectionIds.length){const [t,c,a]=await Promise.all([supabase.from('section_tags').select('*').in('section_id',sectionIds),supabase.from('comments').select('*').in('section_id',sectionIds).order('created_at'),supabase.from('activity').select('*').in('section_id',sectionIds).order('created_at',{ascending:false})]);tagRows=t.data||[];commentRows=c.data||[];activityRows=a.data||[]}
 const pState=(pages||[]).map((p,i)=>({...p,index:i+1,sections:sections.filter(s=>s.page_id===p.id).map(s=>dbSectionToState({...s,tags:tagRows.filter(t=>t.section_id===s.id).map(t=>t.tag),comments:commentRows.filter(c=>c.section_id===s.id),activity:activityRows.filter(a=>a.section_id===s.id)}))}));
 const[{data:connRows,error:ce},{data:noteRows,error:ne}]=await Promise.all([supabase.from('connections').select('*').eq('board_id',id),supabase.from('notes').select('*').eq('board_id',id)]);
 schemaReady={connections:!ce,notes:!ne,theme:true};
@@ -228,17 +235,68 @@ S={id:b.id,title:b.title,cam:{x:b.cam_x||0,y:b.cam_y||0,z:b.cam_zoom||1},pages:p
 history=[];future=[];currentSection=null;linkSource=null;
 if(ce||ne)toast('Conectores/notas requieren aplicar la migración de base de datos (ver supabase/migrations)');
 showOnly(boardView);renderBoard();watchBoard(b);setSync('Guardado');if(focusName)setTimeout(()=>{$('#boardName').focus();$('#boardName').select()},50)}
-$('#backDash').onclick=async()=>{if(currentSection)await closeModal();S=null;currentSection=null;await loadBoards();showOnly(dashView)};
+$('#backDash').onclick=async()=>{if(pendingDelete?.committing){toast('Espera a que termine el borrado.');return}cancelPendingDelete(false);if(currentSection)await closeModal();S=null;currentSection=null;await loadBoards();showOnly(dashView)};
 
 
 /* BOARD RENDER */
-function renderBoard(){if(!S)return;$('#boardName').value=S.title;view.style.transform=`translate(${S.cam.x}px,${S.cam.y}px) scale(${S.cam.z})`;$('#ztext').textContent=Math.round(S.cam.z*100)+'%';board.innerHTML='';S.pages.forEach((p,i)=>{p.index=i+1;board.appendChild(pageEl(p))});(S.notes||[]).forEach(n=>board.appendChild(noteEl(n)));applyTheme();$$('.tool[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===tool));linkHint.classList.toggle('hidden',tool!=='connect');requestAnimationFrame(renderConnections);if(currentSection&&!backdrop.classList.contains('hidden'))fillModal()}
-function pageEl(p){const el=document.createElement('div');el.className='window';el.dataset.id=p.id;el.style.left=p.x+'px';el.style.top=p.y+'px';const t=document.createElement('div');t.className='titlebar';t.style.background=p.color;t.innerHTML='<span class="windowIndex"></span><span class="wtitle"></span><button class="more">•••</button>';t.querySelector('.windowIndex').textContent=String(p.index).padStart(2,'0');t.querySelector('.wtitle').textContent=p.title;t.querySelector('.wtitle').ondblclick=e=>{e.stopPropagation();editPageTitle(p.id)};t.onpointerdown=e=>startPageDrag(e,p.id);t.querySelector('.more').onpointerdown=e=>e.stopPropagation();t.querySelector('.more').onclick=e=>openMenu(e,p);const m=document.createElement('div');m.className='module';m.innerHTML=`<div class="mhead"><span class="moduleIcon">▦</span><span class="mlabelWrap"><span class="mlabel">MÓDULO</span><span class="mcount">${p.sections.length} ${p.sections.length===1?'sección':'secciones'}</span></span><button class="addsec">＋</button></div><div class="rows"></div>`;m.querySelector('.addsec').onclick=()=>addSection(p.id);const rows=m.querySelector('.rows');p.sections.slice().sort((a,b)=>(a.position??0)-(b.position??0)).forEach((s,i)=>rows.appendChild(sectionRow(p,s,i)));el.append(t,m);return el}
+function renderBoard(){if(!S)return;$('#boardName').value=S.title;view.style.transform=`translate(${S.cam.x}px,${S.cam.y}px) scale(${S.cam.z})`;$('#ztext').textContent=Math.round(S.cam.z*100)+'%';board.innerHTML='';S.pages.forEach((p,i)=>{p.index=i+1;if(!pendingDelete?.pages.has(p.id))board.appendChild(pageEl(p))});(S.notes||[]).forEach(n=>{if(!pendingDelete?.notes.has(n.id))board.appendChild(noteEl(n))});applyTheme();$$('.tool[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===tool));linkHint.classList.toggle('hidden',tool!=='connect');requestAnimationFrame(renderConnections);if(currentSection&&!backdrop.classList.contains('hidden'))fillModal()}
+function pageEl(p){const el=document.createElement('div');el.className='window';el.dataset.id=p.id;el.style.left=p.x+'px';el.style.top=p.y+'px';const t=document.createElement('div');t.className='titlebar';t.style.background=p.color;t.innerHTML='<span class="windowIndex"></span><span class="wtitle"></span><button class="more">•••</button>';t.querySelector('.windowIndex').textContent=String(p.index).padStart(2,'0');t.querySelector('.wtitle').textContent=p.title;t.querySelector('.wtitle').ondblclick=e=>{e.stopPropagation();editPageTitle(p.id)};t.onpointerdown=e=>startPageDrag(e,p.id);t.querySelector('.more').onpointerdown=e=>e.stopPropagation();t.querySelector('.more').onclick=e=>openMenu(e,p);const m=document.createElement('div');m.className='module';m.innerHTML=`<div class="mhead"><span class="moduleIcon">▦</span><span class="mlabelWrap"><span class="mlabel">MÓDULO</span><span class="mcount">${p.sections.length} ${p.sections.length===1?'sección':'secciones'}</span></span><button class="addsec">＋</button></div><div class="rows"></div>`;m.querySelector('.addsec').onclick=()=>addSection(p.id);const rows=m.querySelector('.rows');p.sections.slice().sort((a,b)=>(a.position??0)-(b.position??0)) .forEach((s,i)=>{if(!pendingDelete?.sections.has(s.id))rows.appendChild(sectionRow(p,s,i))});el.append(t,m);return el}
 function sectionRow(p,s,i){const r=document.createElement('div');r.className='row'+(linkSource===s.id?' link-source':'');r.dataset.sid=s.id;r.innerHTML='<span class="dots" title="Arrastra para reordenar">⠿</span><span class="rdot"></span><span class="rtitle"></span><span class="reorder"><button class="up">↑</button><button class="down">↓</button></span><span class="person">○</span>';r.querySelector('.rdot').style.background=s.color;r.querySelector('.rtitle').textContent=s.title;const up=r.querySelector('.up'),dn=r.querySelector('.down');up.disabled=i===0;dn.disabled=i===p.sections.length-1;up.onclick=e=>{e.stopPropagation();moveSection(p.id,s.id,-1)};dn.onclick=e=>{e.stopPropagation();moveSection(p.id,s.id,1)};r.onclick=e=>{e.stopPropagation();if(e.target.closest('.edit,.reorder,.dots'))return;if(tool==='connect'){handleLinkClick(s.id);return}openSection(s.id)};r.querySelector('.rtitle').ondblclick=e=>{e.stopPropagation();editSectionTitle(s.id)};const h=r.querySelector('.dots');h.draggable=true;h.ondragstart=e=>{sectionDrag={pid:p.id,sid:s.id};r.classList.add('moving');e.dataTransfer.setData('text/plain',s.id)};h.ondragend=()=>{sectionDrag=null;r.classList.remove('moving')};r.ondragover=e=>{if(sectionDrag?.pid===p.id)e.preventDefault()};r.ondrop=e=>{if(sectionDrag?.pid!==p.id)return;e.preventDefault();reorderDrop(p.id,sectionDrag.sid,s.id);sectionDrag=null};return r}
 
+/* Deferred destructive actions. No DB deletion until grace period ends.
+   A backup is required, and navigation cancels pending deletion. */
+let pendingDelete=null;
+function removeUndoNotice(){document.getElementById('solareUndoNotice')?.remove()}
+function showUndoNotice(count){
+ removeUndoNotice();const n=document.createElement('div');n.id='solareUndoNotice';n.className='solareUndoNotice';n.setAttribute('role','status');
+ const text=document.createElement('div'),strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=count+' elemento(s) eliminado(s)';small.textContent='Deshacer con Ctrl+Z durante 15 segundos';text.append(strong,small);const btn=document.createElement('button');btn.type='button';btn.textContent='Deshacer';btn.onclick=()=>cancelPendingDelete(true);n.append(text,btn);document.body.append(n);
+}
+function cancelPendingDelete(announce=true){
+ const p=pendingDelete;if(!p||p.committing)return false;
+ clearTimeout(p.timer);pendingDelete=null;removeUndoNotice();
+ if(S===p.state&&!boardView.classList.contains('hidden')){renderBoard();live?.queue(0);if(announce)toast('Eliminación deshecha.');}return true;
+}
+function stageDelete({pages=[],sections=[],notes=[]}){
+ if(!S||pendingDelete?.committing)return;
+ if(boardView.classList.contains('phase9Restricted'))return;
+ const p=pendingDelete||{state:S,pages:new Set(),sections:new Set(),notes:new Set(),committing:false};
+ if(p.state!==S)return;
+ for(const id of pages)if(findPage(id))p.pages.add(id);
+ for(const id of sections)if(findSection(id))p.sections.add(id);
+ for(const id of notes)if(S.notes.some(n=>n.id===id))p.notes.add(id);
+ for(const id of p.pages)for(const s of findPage(id)?.sections||[])p.sections.delete(s.id);
+ if(!p.pages.size&&!p.sections.size&&!p.notes.size)return;
+ pendingDelete=p;clearTimeout(p.timer);p.timer=setTimeout(()=>commitPendingDelete(p),15000);
+ if(currentSection&&(p.sections.has(currentSection)||p.pages.has(findSection(currentSection)?.p.id))){currentSection=null;backdrop.classList.add('hidden')}
+ renderBoard();showUndoNotice(p.pages.size+p.sections.size+p.notes.size);
+}
+async function commitPendingDelete(p){
+ if(pendingDelete!==p||S!==p.state||boardView.classList.contains('hidden')){cancelPendingDelete(false);return}
+ // Never delete while another save or a section edit is in progress.
+ if(currentSection||/Guardando|Cargando/.test($('#syncState').textContent)){p.timer=setTimeout(()=>commitPendingDelete(p),800);return}
+ p.committing=true;removeUndoNotice();setSync('Guardando…');let count=0,failed=0;
+ try{
+  const {data:backup,error:be}=await supabase.rpc('create_board_version',{p_board_id:p.state.id,p_label:'Antes de eliminar elementos'});
+  if(be||!backup)throw Error('No se pudo crear el respaldo.');
+  for(const [table,ids] of [['sections',p.sections],['pages',p.pages],['notes',p.notes]]){
+   if(!ids.size)continue;
+   let q=supabase.from(table).delete().in('id',[...ids]);if(table!=='sections')q=q.eq('board_id',p.state.id);
+   const {data,error}=await q.select('id');if(error){failed+=ids.size;continue}
+   const deleted=new Set((data||[]).map(x=>x.id));count+=deleted.size;failed+=ids.size-deleted.size;
+   const secIds=new Set(table==='sections'?[...deleted]:table==='pages'?p.state.pages.filter(x=>deleted.has(x.id)).flatMap(x=>x.sections.map(s=>s.id)):[]);
+   if(table==='pages')p.state.pages=p.state.pages.filter(x=>!deleted.has(x.id));
+   if(table==='sections')for(const page of p.state.pages)page.sections=page.sections.filter(s=>!deleted.has(s.id));
+   if(table==='notes')p.state.notes=p.state.notes.filter(x=>!deleted.has(x.id));
+   p.state.connections=(p.state.connections||[]).filter(c=>!secIds.has(c.from)&&!secIds.has(c.to));
+  }
+ }catch(e){failed=p.pages.size+p.sections.size+p.notes.size;console.warn('Solare delete cancelled',e)}
+ finally{
+  pendingDelete=null;if(S===p.state){if(count){history=[];future=[]}renderBoard();setSync('Guardado');live?.queue(0);toast(failed?'No se pudieron eliminar todos los elementos. Los restantes siguen en el proyecto.':count+' elemento(s) eliminado(s).');}
+ }
+}
 /* HISTORY - current session */
 function snapshot(){return JSON.parse(JSON.stringify(S))}function pushHistory(){history.push(snapshot());if(history.length>40)history.shift();future=[]}
-$('#undo').onclick=()=>{if(!history.length)return;future.push(snapshot());S=history.pop();renderBoard();toast('Deshacer aplicado en esta sesión')};$('#redo').onclick=()=>{if(!future.length)return;history.push(snapshot());S=future.pop();renderBoard();toast('Rehacer aplicado en esta sesión')};
+$('#undo').onclick=()=>{if(cancelPendingDelete(true))return;if(pendingDelete?.committing)return;if(!history.length)return;future.push(snapshot());S=history.pop();renderBoard();toast('Deshacer aplicado en esta sesión')};$('#redo').onclick=()=>{if(pendingDelete)return;if(!future.length)return;history.push(snapshot());S=future.pop();renderBoard();toast('Rehacer aplicado en esta sesión')};
 
 /* PAGE CRUD */
 async function addPage(x,y){pushHistory();setSync('Guardando…');const payload={board_id:S.id,title:'Nueva ventana',x,y,color:'#0067ff'};const{data,error}=await supabase.from('pages').insert(payload).select().single();if(error){toast(error.message);return}const p={...data,index:S.pages.length+1,sections:[]};S.pages.push(p);renderBoard();setSync('Guardado');requestAnimationFrame(()=>editPageTitle(p.id))}
@@ -248,7 +306,7 @@ function editPageTitle(id){const p=findPage(id),el=document.querySelector(`[data
 function editSectionTitle(id){const f=findSection(id),el=document.querySelector(`[data-sid="${CSS.escape(id)}"] .rtitle`);if(!f||!el)return;editable(el,f.s.title,async v=>{f.s.title=v;await supabase.from('sections').update({title:v}).eq('id',id);await logActivity(id,'Renombró la sección');renderBoard()})}
 function startPageDrag(e,id){if(tool!=='select'||e.target.closest('.edit,.more'))return;const p=findPage(id);if(!p)return;e.preventDefault();drag={sx:e.clientX,sy:e.clientY,ox:p.x,oy:p.y};const el=e.currentTarget.closest('.window');el.setPointerCapture(e.pointerId);const move=v=>{p.x=drag.ox+(v.clientX-drag.sx)/S.cam.z;p.y=drag.oy+(v.clientY-drag.sy)/S.cam.z;el.style.left=p.x+'px';el.style.top=p.y+'px';renderConnections()};const up=async()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);drag=null;setSync('Guardando…');await supabase.from('pages').update({x:p.x,y:p.y}).eq('id',id);setSync('Guardado')};el.addEventListener('pointermove',move);el.addEventListener('pointerup',up)}
 function openMenu(e,p){e.stopPropagation();menu.innerHTML='';const item=(txt,fn,cls='')=>{const b=document.createElement('button');b.textContent=txt;b.className=cls;b.onclick=()=>{menu.classList.add('hidden');fn()};menu.appendChild(b)};item('Renombrar',()=>editPageTitle(p.id));item('Agregar sección',()=>addSection(p.id));item('Duplicar ventana',()=>duplicatePage(p));const pal=document.createElement('div');pal.className='palette';COLORS.slice(0,6).forEach(c=>{const b=document.createElement('button');b.className='sw';b.style.background=c;b.onclick=async()=>{p.color=c;menu.classList.add('hidden');renderBoard();await supabase.from('pages').update({color:c}).eq('id',p.id)};pal.appendChild(b)});menu.appendChild(pal);item('Eliminar ventana',()=>deletePage(p.id),'danger');menu.style.left=Math.min(e.clientX,innerWidth-200)+'px';menu.style.top=Math.min(e.clientY,innerHeight-210)+'px';menu.classList.remove('hidden')}
-async function deletePage(id){pushHistory();const p=findPage(id);const secIds=new Set((p?.sections||[]).map(s=>s.id));const{error}=await supabase.from('pages').delete().eq('id',id);if(error){toast(error.message);return}S.pages=S.pages.filter(p=>p.id!==id);S.connections=(S.connections||[]).filter(c=>!secIds.has(c.from)&&!secIds.has(c.to));renderBoard()}
+async function deletePage(id){stageDelete({pages:[id]})}
 async function duplicatePage(p){pushHistory();setSync('Guardando…');const{data:newPage,error}=await supabase.from('pages').insert({board_id:S.id,title:p.title+' (copia)',x:p.x+40,y:p.y+40,color:p.color}).select().single();if(error){toast(error.message);return}const np={...newPage,index:S.pages.length+1,sections:[]};const ordered=p.sections.slice().sort((a,b)=>a.position-b.position);for(let i=0;i<ordered.length;i++){const s=ordered[i];const{data:ns,error:se}=await supabase.from('sections').insert({page_id:np.id,title:s.title,description_html:s.desc||'',assignee:s.assignee,color:s.color,position:i}).select().single();if(se){toast(se.message);continue}np.sections.push(dbSectionToState({...ns,tags:[],comments:[],activity:[]}))}S.pages.push(np);renderBoard();setSync('Guardado')}
 
 
@@ -288,7 +346,7 @@ function reorderDrop(pid,fromId,toId){return queueSectionOrder(async()=>{
   if(!ok){p.sections=previous;normalizeSectionPositions(p);renderBoard()}
   return ok
 })}
-async function deleteSection(id){const f=findSection(id);if(!f)return;pushHistory();const{error}=await supabase.from('sections').delete().eq('id',id);if(error){toast(error.message);return}f.p.sections=f.p.sections.filter(s=>s.id!==id);S.connections=(S.connections||[]).filter(c=>c.from!==id&&c.to!==id);await persistPositions(f.p);currentSection=null;backdrop.classList.add('hidden');renderBoard()}
+async function deleteSection(id){if(currentSection)await persistModal();stageDelete({sections:[id]})}
 
 /* SECTION MODAL */
 function openSection(id){currentSection=id;backdrop.classList.remove('hidden');fillModal()}
@@ -358,7 +416,7 @@ window.solareDuplicateSelection=async function(items){
  if(S===state){renderBoard();setSync(created.length===items.length?'Guardado':'Error al duplicar');toast(created.length+' elemento(s) duplicado(s)'+(created.length!==items.length?' · algunos no se pudieron copiar':''));}
  return created;
 };
-function noteEl(n){const el=document.createElement('div');el.className='note-card';el.dataset.nid=n.id;el.style.left=n.x+'px';el.style.top=n.y+'px';el.innerHTML='<button class="note-delete" title="Eliminar nota">×</button><textarea placeholder="Escribe una nota…"></textarea>';const ta=el.querySelector('textarea');ta.value=n.text||'';let noteTextTimer=null;ta.addEventListener('pointerdown',e=>e.stopPropagation());ta.addEventListener('input',()=>{n.text=ta.value;clearTimeout(noteTextTimer);setSync('Guardando…');noteTextTimer=setTimeout(async()=>{const{error}=await supabase.from('notes').update({text:n.text}).eq('id',n.id);if(error)schemaReady.notes=false;setSync('Guardado')},400)});el.querySelector('.note-delete').addEventListener('pointerdown',e=>e.stopPropagation());el.querySelector('.note-delete').onclick=async()=>{const{error}=await supabase.from('notes').delete().eq('id',n.id);if(error){toast(error.message);return}S.notes=(S.notes||[]).filter(x=>x.id!==n.id);renderBoard()};el.addEventListener('pointerdown',e=>{if(tool!=='select'||e.target===ta||e.target.closest('button'))return;noteDrag={id:n.id,sx:e.clientX,sy:e.clientY,ox:n.x,oy:n.y};el.setPointerCapture(e.pointerId)});el.addEventListener('pointermove',e=>{if(!noteDrag||noteDrag.id!==n.id)return;n.x=noteDrag.ox+(e.clientX-noteDrag.sx)/S.cam.z;n.y=noteDrag.oy+(e.clientY-noteDrag.sy)/S.cam.z;el.style.left=n.x+'px';el.style.top=n.y+'px'});el.addEventListener('pointerup',async()=>{if(!noteDrag||noteDrag.id!==n.id)return;noteDrag=null;setSync('Guardando…');const{error}=await supabase.from('notes').update({x:n.x,y:n.y}).eq('id',n.id);if(error)schemaReady.notes=false;setSync('Guardado')});return el}
+function noteEl(n){const el=document.createElement('div');el.className='note-card';el.dataset.nid=n.id;el.style.left=n.x+'px';el.style.top=n.y+'px';el.innerHTML='<button class="note-delete" title="Eliminar nota">×</button><textarea placeholder="Escribe una nota…"></textarea>';const ta=el.querySelector('textarea');ta.value=n.text||'';let noteTextTimer=null;ta.addEventListener('pointerdown',e=>e.stopPropagation());ta.addEventListener('input',()=>{n.text=ta.value;clearTimeout(noteTextTimer);setSync('Guardando…');noteTextTimer=setTimeout(async()=>{const{error}=await supabase.from('notes').update({text:n.text}).eq('id',n.id);if(error)schemaReady.notes=false;setSync('Guardado')},400)});el.querySelector('.note-delete').addEventListener('pointerdown',e=>e.stopPropagation());el.querySelector('.note-delete').onclick=()=>stageDelete({notes:[n.id]});el.addEventListener('pointerdown',e=>{if(tool!=='select'||e.target===ta||e.target.closest('button'))return;noteDrag={id:n.id,sx:e.clientX,sy:e.clientY,ox:n.x,oy:n.y};el.setPointerCapture(e.pointerId)});el.addEventListener('pointermove',e=>{if(!noteDrag||noteDrag.id!==n.id)return;n.x=noteDrag.ox+(e.clientX-noteDrag.sx)/S.cam.z;n.y=noteDrag.oy+(e.clientY-noteDrag.sy)/S.cam.z;el.style.left=n.x+'px';el.style.top=n.y+'px'});el.addEventListener('pointerup',async()=>{if(!noteDrag||noteDrag.id!==n.id)return;noteDrag=null;setSync('Guardando…');const{error}=await supabase.from('notes').update({x:n.x,y:n.y}).eq('id',n.id);if(error)schemaReady.notes=false;setSync('Guardado')});return el}
 async function addNote(x,y){if(!schemaReady.notes){toast('Las notas requieren aplicar la migración de base de datos');return}const{data,error}=await supabase.from('notes').insert({board_id:S.id,x,y,text:''}).select().single();if(error){toast('No se pudo crear la nota');return}S.notes=S.notes||[];S.notes.push({id:data.id,x:data.x,y:data.y,text:data.text||''});renderBoard()}
 function fitAll(){if(!S)return;if(!S.pages.length&&!(S.notes||[]).length)return;let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;S.pages.forEach(p=>{minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x+286);maxY=Math.max(maxY,p.y+130+p.sections.length*54)});(S.notes||[]).forEach(n=>{minX=Math.min(minX,n.x);minY=Math.min(minY,n.y);maxX=Math.max(maxX,n.x+200);maxY=Math.max(maxY,n.y+130)});const pad=110,w=Math.max(1,maxX-minX),h=Math.max(1,maxY-minY);const z=Math.max(.35,Math.min(1.4,(work.clientWidth-pad)/w,(work.clientHeight-pad)/h));S.cam.z=z;S.cam.x=(work.clientWidth-w*z)/2-minX*z;S.cam.y=(work.clientHeight-h*z)/2-minY*z;renderBoard();queueCamSave()}
 function applyTheme(){if(!S||!S.theme)return;const r=document.documentElement.style;r.setProperty('--board-primary',S.theme.primary);r.setProperty('--board-secondary',S.theme.secondary);r.setProperty('--board-accent',S.theme.accent);r.setProperty('--board-canvas',S.theme.canvas);const canvas=String(S.theme.canvas||'#ffffff').toLowerCase();const isDefault=canvas==='#ffffff';const hex=/^#[0-9a-f]{6}$/.test(canvas)?canvas:'#ffffff';const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));const dark=isDefault||(.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2]<140);work.classList.toggle('solareCanvasDefault',isDefault);work.classList.toggle('solareCanvasDark',dark);work.style.setProperty('--canvas-dot',dark?'rgba(255,255,255,.13)':'rgba(16,25,35,.14)');$('#themePrimary').value=S.theme.primary;$('#themeSecondary').value=S.theme.secondary;$('#themeAccent').value=S.theme.accent;$('#themeCanvas').value=S.theme.canvas;$$('.themePresets button').forEach(b=>{const pr=THEME_PRESETS[b.dataset.preset];b.classList.toggle('active',pr&&pr.primary===S.theme.primary&&pr.secondary===S.theme.secondary&&pr.accent===S.theme.accent&&pr.canvas===S.theme.canvas)})}
@@ -386,23 +444,7 @@ document.addEventListener('keydown',e=>{
       const state=S;
       const pages=items.filter(el=>el.matches('.window')).map(el=>el.dataset.id);
       const notes=items.filter(el=>el.matches('.note-card')).map(el=>el.dataset.nid);
-      if(pages.length&&!window.confirm('¿Eliminar '+pages.length+' ventana(s) con sus secciones'+(notes.length?' y '+notes.length+' texto(s) o nota(s)':'')+'?'))return;
-      (async()=>{
-        pushHistory();setSync('Guardando…');
-        let count=0,failed=0;
-        for(const [table,ids] of [['pages',pages],['notes',notes]]){
-          if(!ids.length)continue;
-          const {data,error}=await supabase.from(table).delete().eq('board_id',state.id).in('id',ids).select('id');
-          if(error){failed+=ids.length;continue;}
-          const deleted=new Set((data||[]).map(row=>row.id));count+=deleted.size;failed+=ids.length-deleted.size;
-          if(table==='pages'){
-            const sections=new Set(state.pages.filter(p=>deleted.has(p.id)).flatMap(p=>p.sections.map(s=>s.id)));
-            state.pages=state.pages.filter(p=>!deleted.has(p.id));
-            state.connections=(state.connections||[]).filter(c=>!sections.has(c.from)&&!sections.has(c.to));
-          }else state.notes=(state.notes||[]).filter(n=>!deleted.has(n.id));
-        }
-        if(S===state){renderBoard();setSync(failed?'Error al eliminar':'Guardado');toast(failed?count+' eliminado(s); '+failed+' no se pudieron eliminar':count+' elemento(s) eliminado(s)');}
-      })().catch(err=>{console.warn('Delete selected',err);if(S===state){setSync('Error al eliminar');toast('No se pudo completar la eliminación');}});
+      stageDelete({pages,notes});
       return;
     }
   }
@@ -418,6 +460,7 @@ window.solareNativeAIContext={
  request:async (payload)=>{
   const id=S?.id;
   if(!id||payload.board_id!==id||currentSection||!backdrop.classList.contains('hidden'))throw Error('Cierra la sección abierta y vuelve a intentar.');
+  if(pendingDelete)throw Error('Deshaz o espera a que termine la eliminación pendiente.');
   if($('#syncState').textContent!=='Guardado')throw Error('Espera a que se guarden los cambios del proyecto.');
   const {data:{session},error}=await supabase.auth.getSession();
   if(error||!session?.access_token||S?.id!==id)throw Error('Tu sesión no está disponible.');
