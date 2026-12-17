@@ -1,7 +1,7 @@
 name: Test native sitemap AI
 on:
   push:
-    branches: [feature/native-sitemap-ai, main]
+    branches: [feature/native-sitemap-ai, feature/native-ai-references, main]
   pull_request:
     paths: ['api/sitemap-ai.js','native-sitemap-ai.js','tests/native-sitemap-ai.test.cjs','app.js','index.html']
 permissions:

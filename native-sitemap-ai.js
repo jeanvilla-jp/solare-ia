@@ -10,7 +10,7 @@ let ctx,active,report,busy=false,selected=new Set(),message;
 function setBusy(value){busy=value;button.disabled=value;close.disabled=value;}
 function setMessage(text){if(message)message.textContent=text}
 function action(text,fn,cls='solareAiPrimary'){const b=el('button',cls,text);b.type='button';b.onclick=fn;return b}
-const labels={none:'Solo recomendación',rename_page:'Renombrar ventana',rename_section:'Renombrar sección',append_section_text:'Agregar contenido',add_section:'Crear sección',add_page:'Crear ventana'};
+const labels={none:'Solo recomendación',rename_page:'Renombrar ventana',rename_section:'Renombrar sección',append_section_text:'Agregar contenido',add_section:'Crear sección',add_page:'Crear ventana',add_reference:'Referencia visual'};
 function frame(){
  body.replaceChildren();footer.replaceChildren();
  body.append(el('div','solareAiEyebrow','SOLARE IA · INTELIGENCIA ARTIFICIAL'),el('h3','',active.title),el('p','solareAiIntro','Revisa la arquitectura, experiencia de usuario, navegación, contenido y oportunidades de mejora. Ningún cambio se realiza sin tu aprobación.'));
@@ -18,7 +18,7 @@ function frame(){
 }
 function intro(){
  frame();
- body.append(el('div','solareAiNotice','Este análisis usa GPT-5.4 mini. Al analizar, se enviarán a OpenAI los textos y estructura del tablero, no las imágenes ni los comentarios. Se descontará el consumo de tu saldo de API. Disponible inicialmente para la cuenta propietaria autorizada.'));
+ body.append(el('div','solareAiNotice','Este análisis usa GPT-5.4 mini. Al analizar, se enviarán a OpenAI los textos y estructura del tablero, no las imágenes ni los comentarios. Se descontará el consumo de tu saldo de API. Puede sugerir referencias visuales mediante enlaces de búsqueda, sin generar ni descargar imágenes. Disponible inicialmente para la cuenta propietaria autorizada.'));
  const b=action('Analizar sitemap',async()=>{
   if(busy)return;b.disabled=true;setBusy(true);setMessage('Analizando la estructura y el contenido…');
   try{report=await ctx.request({action:'analyze',board_id:active.id,confirm_cost:true});selected.clear();renderReport()}
@@ -42,7 +42,7 @@ function renderReport(){
   const card=el('article','solareAiFinding'),top=el('div','solareAiFindingTop');
   const priority=el('span','solareAiPriority',f.priority);top.append(priority,el('span','solareAiType',labels[f.kind]||f.kind));
   if(f.kind!=='none'){const check=el('input');check.type='checkbox';check.setAttribute('aria-label','Seleccionar recomendación '+(i+1));check.onchange=()=>{if(check.checked)selected.add(i);else selected.delete(i);apply.disabled=!selected.size;apply.textContent='Aplicar '+selected.size+' seleccionadas'};top.append(check)}
-  card.append(top,el('p','',f.rationale));if(f.title)card.append(el('strong','',f.title));if(f.text)card.append(el('div','solareAiProposed',f.text));body.append(card);
+  card.append(top,el('p','',f.rationale));if(f.title)card.append(el('strong','',f.title));if(f.kind==='add_reference'&&f.reference){const ref=el('div','solareAiRef');if(f.location)ref.append(el('small','solareAiRefLocation',f.location));ref.append(el('p','','Qué observar: '+f.reference.purpose));const a=el('a','solareAiRefLink',f.reference.label+' · Abrir búsqueda ↗');a.href=f.reference.url;a.target='_blank';a.rel='noopener noreferrer';ref.append(a,el('small','solareAiRefHint','Enlace de búsqueda; no se ha verificado una imagen individual.'));card.append(ref)}else if(f.text)card.append(el('div','solareAiProposed',f.text));body.append(card);
  });
  if(!report.findings.length)body.append(el('p','','No se detectaron mejoras concretas.'));
  footer.append(action('Volver',intro,'solareAiSecondary'),apply);
@@ -51,4 +51,24 @@ button.addEventListener('click',()=>{ctx=window.solareNativeAIContext;active=ctx
 close.onclick=()=>{if(!busy)dialog.close()};
 dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});
 dialog.addEventListener('keydown',e=>e.stopPropagation());
+// Render saved references outside the editable description; never rewrite its HTML.
+const desc=document.getElementById('desc');
+if(desc){
+ const saved=el('section','solareAiSavedRefs');saved.hidden=true;desc.insertAdjacentElement('afterend',saved);
+ const allowed=/^https:\/\/(?:www\.pexels\.com\/search\/[a-z0-9% -]+\/|unsplash\.com\/s\/photos\/[a-z0-9% -]+|dribbble\.com\/search\/[a-z0-9% -]+)$/i;
+ function renderSaved(){
+  const paragraphs=[...desc.querySelectorAll('p')],refs=new Map();
+  for(const p of paragraphs){
+   const lines=p.innerText.split(/\r?\n/).map(x=>x.trim());
+   for(let i=0;i+2<lines.length;i++){
+    if(!lines[i].startsWith('REFERENCIA VISUAL · ')||!lines[i+1].startsWith('Qué observar: ')||!allowed.test(lines[i+2]))continue;
+    refs.set(lines[i+2],{label:lines[i].slice('REFERENCIA VISUAL · '.length),purpose:lines[i+1].slice('Qué observar: '.length)});
+   }
+  }
+  saved.replaceChildren();saved.hidden=!refs.size;if(!refs.size)return;
+  saved.append(el('h3','','Referencias visuales'));
+  for(const [url,r] of refs){const item=el('div','solareAiSavedItem'),a=el('a','solareAiRefLink',r.label+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';item.append(a,el('small','',r.purpose));saved.append(item)}
+ }
+ new MutationObserver(renderSaved).observe(desc,{childList:true,subtree:true,characterData:true});renderSaved();
+}
 })();
