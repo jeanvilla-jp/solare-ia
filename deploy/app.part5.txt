@@ -1,64 +1,105 @@
-ubtree:true});
-  syncSignupUi();
+urn;state.role=Array.isArray(r)?r[0]:r;state.people=Array.isArray(p)?p:[];settleUi();await refreshSummary();if(state.sectionId)await loadComments(true)}catch(e){console.warn('SOLARE Phase 10 meta:',e.message);if(n===state.seq){state.role=null;renderComposerState()}}}
 
-  form.addEventListener('submit',async event=>{
-    if(!isSignup())return;
+function ensureUi(){const legacy=$('#backdrop .block .commentBox')?.parentElement;if(!legacy)return false;legacy.classList.add('phase10LegacyHidden');if(ui&&ui.isConnected)return true;ui=document.createElement('section');ui.className='phase10Discussion';ui.innerHTML='<div class="phase10Head"><strong>💬 Comentarios</strong><div class="phase10Filters"><button data-filter="all" type="button">Todos</button><button data-filter="pending" type="button" class="active">Pendientes</button><button data-filter="resolved" type="button">Resueltos</button></div></div><div class="phase10Composer"><div class="phase10ReplyTo"><span></span><button type="button">×</button></div><textarea maxlength="2000" placeholder="Escribe un comentario o respuesta…"></textarea><div class="phase10SelectedMentions"></div><div class="phase10ComposerActions"><button class="phase10MentionBtn" type="button">@ Mencionar</button><button class="phase10Send" type="button">Enviar</button></div></div><div class="phase10Threads"><div class="phase10Loading">Selecciona una sección para revisar sus comentarios.</div></div>';legacy.appendChild(ui);ui.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{state.filter=b.dataset.filter;ui.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x.dataset.filter===state.filter));renderThreads()});ui.querySelector('.phase10ReplyTo button').onclick=()=>setReply(null);ui.querySelector('.phase10MentionBtn').onclick=e=>openMentionPicker(e.currentTarget);ui.querySelector('.phase10Send').onclick=submit;return true}
+function replyComment(){return state.replyTo?state.comments.find(c=>c.comment_id===state.replyTo)||null:null}
+function renderComposerState(){if(!ensureUi())return;const target=replyComment();const publicReply=target?.channel==='public';const allowed=publicReply?state.role==='owner':canComment();const disabled=!allowed||!state.sectionId;const textarea=ui.querySelector('textarea'),send=ui.querySelector('.phase10Send'),mention=ui.querySelector('.phase10MentionBtn');textarea.disabled=disabled;send.disabled=disabled;mention.disabled=disabled||publicReply;textarea.placeholder=!state.sectionId?'Selecciona una sección…':!state.role?'Comprobando permisos…':publicReply&&state.role!=='owner'?'Solo el propietario puede responder al cliente.':!allowed?'Tu permiso es de solo lectura.':publicReply?'Responder al cliente en el hilo público…':'Escribe un comentario o respuesta…'}
+function settleUi(){ensureUi();renderComposerState();decorateRows();[120,420,1000].forEach(ms=>setTimeout(()=>{renderComposerState();decorateRows()},ms))}
+function setReply(c){state.replyTo=c?.comment_id||null;if(c?.channel==='public'){state.mentions.clear();renderMentionChips()}if(!ensureUi())return;const r=ui.querySelector('.phase10ReplyTo');r.classList.toggle('show',!!c);r.classList.toggle('public',c?.channel==='public');r.querySelector('span').textContent=c?(c.channel==='public'?`Respuesta pública para ${c.author_name}`:`Respondiendo a ${c.author_name}`):'';renderComposerState();if(c)ui.querySelector('textarea').focus()}
+function renderMentionChips(){if(!ensureUi())return;const h=ui.querySelector('.phase10SelectedMentions');h.innerHTML='';state.mentions.forEach((p,id)=>{const c=document.createElement('span');c.className='phase10MentionChip';c.textContent='@'+(p.full_name||p.email||'Usuario').split(/\s+/)[0];const x=document.createElement('button');x.type='button';x.textContent='×';x.onclick=()=>{state.mentions.delete(id);renderMentionChips()};c.appendChild(x);h.appendChild(c)})}
+function ensurePicker(){if(picker)return;picker=document.createElement('div');picker.className='phase10MentionPicker hidden';document.body.appendChild(picker);picker.onclick=e=>e.stopPropagation()}
+function openMentionPicker(btn){if(!canComment()||replyComment()?.channel==='public')return;ensurePicker();picker.innerHTML='';const me=session()?.user?.id;const rows=state.people.filter(p=>p.member_user_id!==me&&p.access_role!=='none');if(!rows.length){picker.innerHTML='<div class="phase10Empty">No hay otro colaborador disponible.</div>'}else rows.forEach(p=>{const b=document.createElement('button');b.type='button';b.className='phase10MentionPerson';const av=document.createElement('span');av.className='phase10MentionAvatar';if(p.avatar_url){av.style.backgroundImage=`url("${safeUrl(p.avatar_url)}")`;av.textContent=''}else av.textContent=initials(p.full_name||p.email);const text=document.createElement('span'),strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=p.full_name||'Usuario';small.textContent=p.email||'';text.append(strong,small);b.append(av,text);b.onclick=()=>{state.mentions.set(p.member_user_id,p);renderMentionChips();closePicker();ui.querySelector('textarea').focus()};picker.appendChild(b)});const r=btn.getBoundingClientRect();picker.style.left=Math.min(innerWidth-260,Math.max(10,r.left))+'px';picker.style.top=Math.min(innerHeight-230,r.bottom+5)+'px';picker.classList.remove('hidden')}
+function closePicker(){picker?.classList.add('hidden')}
 
-    event.preventDefault();
-    event.stopImmediatePropagation();
+document.addEventListener('click',e=>{if(!e.target.closest?.('.phase10MentionPicker,.phase10MentionBtn'))closePicker()},true);
+document.addEventListener('click',e=>{const row=e.target.closest?.('.row[data-sid]');if(row){const sid=row.dataset.sid;if(sid&&sid!==state.sectionId){state.sectionId=sid;state.replyTo=null;state.mentions.clear();setTimeout(()=>{ensureUi();renderMentionChips();renderComposerState();loadComments(true)},80)}}if(e.target.closest?.('#modalClose')||e.target===$('#backdrop')){state.sectionId=null;state.replyTo=null;stopCommentPoll()}},true);
 
-    const value=email.value.trim();
-    const password=document.getElementById('password')?.value||'';
-    const fullName=document.getElementById('fullName')?.value.trim()||'';
+async function loadComments(force=false){if(!state.sectionId||!session())return;const sid=state.sectionId;try{const rows=await api('/rest/v1/rpc/get_project_comment_threads',{method:'POST',body:{p_section_id:sid}});if(state.sectionId!==sid)return;const next=Array.isArray(rows)?rows:[];const before=JSON.stringify(state.comments.map(c=>[c.comment_id,c.body,c.resolved_at,c.channel,c.parent_id]));const after=JSON.stringify(next.map(c=>[c.comment_id,c.body,c.resolved_at,c.channel,c.parent_id]));state.comments=next;if(force||before!==after)renderThreads();renderComposerState();startCommentPoll()}catch(e){console.warn('SOLARE Phase 10 comments:',e.message)}}
+function startCommentPoll(){clearTimeout(pollTimer);if(!state.sectionId)return;pollTimer=setTimeout(()=>loadComments(false),1100)}
+function stopCommentPoll(){clearTimeout(pollTimer)}
 
-    if(!isAllowedSignupEmail(value)){
-      msg.textContent='Puedes crear una cuenta con correo @webtilia.com o @gmail.com.';
-      msg.classList.remove('ok');
-      email.focus();
-      return;
-    }
-    if(password.length<8){
-      msg.textContent='La contraseña debe tener al menos 8 caracteres.';
-      msg.classList.remove('ok');
-      return;
-    }
+function channelBadge(c){const badge=document.createElement('span');badge.className='phase10ChannelBadge '+(c.channel==='public'?'public':'internal');badge.textContent=c.channel==='public'?(c.author_id?'Público · Propietario':'Público · Invitado'):'Interno';return badge}
+function commentEl(c,reply=false){const d=document.createElement('article');d.className='phase10Comment'+(reply?' reply':'')+(c.channel==='public'?' public':'');const top=document.createElement('div');top.className='phase10CommentTop';const av=document.createElement('span');av.className='phase10CommentAvatar';if(c.avatar_url){av.style.backgroundImage=`url("${safeUrl(c.avatar_url)}")`;av.textContent=''}else av.textContent=initials(c.author_name);const who=document.createElement('span');who.className='phase10CommentWho';const strong=document.createElement('strong');strong.textContent=c.author_name||'Usuario';const time=document.createElement('span');time.textContent=timeAgo(c.created_at);who.append(strong,time);top.append(av,who,channelBadge(c));const body=document.createElement('div');body.className='phase10CommentBody';body.textContent=c.body||'';d.append(top,body);if(canReply(c)||(!reply&&canResolve(c))){const actions=document.createElement('div');actions.className='phase10Actions';if(canReply(c)){const replyBtn=document.createElement('button');replyBtn.type='button';replyBtn.textContent=c.channel==='public'?'Responder al cliente':'Responder';replyBtn.onclick=()=>{const root=reply?state.comments.find(x=>x.comment_id===c.parent_id)||c:c;setReply(root)};actions.appendChild(replyBtn)}if(!reply&&canResolve(c)){const resolve=document.createElement('button');resolve.type='button';resolve.textContent=c.resolved_at?'Reabrir':'Resolver';resolve.onclick=()=>toggleResolved(c,!c.resolved_at);actions.appendChild(resolve)}d.appendChild(actions)}return d}
+function renderThreads(){if(!ensureUi())return;const h=ui.querySelector('.phase10Threads');h.innerHTML='';const roots=state.comments.filter(c=>!c.parent_id).filter(c=>state.filter==='all'||(state.filter==='pending'&&!c.resolved_at)||(state.filter==='resolved'&&c.resolved_at));if(!roots.length){h.innerHTML=`<div class="phase10Empty">${state.filter==='pending'?'No hay comentarios pendientes.':state.filter==='resolved'?'Todavía no hay comentarios resueltos.':'Esta sección todavía no tiene comentarios.'}</div>`;return}roots.forEach(root=>{const thread=document.createElement('section');thread.className='phase10Thread'+(root.resolved_at?' resolved':'')+(root.channel==='public'?' public':'');thread.appendChild(commentEl(root,false));if(root.resolved_at){const pill=document.createElement('span');pill.className='phase10ResolvedPill';pill.textContent='✓ Resuelto';thread.querySelector('.phase10CommentTop').appendChild(pill)}state.comments.filter(c=>c.parent_id===root.comment_id).forEach(r=>thread.appendChild(commentEl(r,true)));h.appendChild(thread)})}
+async function submit(){if(!state.sectionId)return;const ta=ui.querySelector('textarea'),body=ta.value.trim();if(!body)return;const target=replyComment(),publicReply=target?.channel==='public';if(publicReply&&state.role!=='owner'){toast('Solo el propietario puede responder públicamente al cliente.');return}if(!publicReply&&!canComment())return;const btn=ui.querySelector('.phase10Send');btn.disabled=true;btn.textContent='Enviando…';try{if(publicReply){await api('/rest/v1/rpc/submit_public_review_reply',{method:'POST',body:{p_section_id:state.sectionId,p_body:body,p_parent_id:target.comment_id}})}else{await api('/rest/v1/rpc/submit_internal_thread_comment',{method:'POST',body:{p_section_id:state.sectionId,p_body:body,p_parent_id:state.replyTo,p_mentions:[...state.mentions.keys()]}})}ta.value='';state.replyTo=null;state.mentions.clear();setReply(null);renderMentionChips();await Promise.all([loadComments(true),refreshSummary()]);toast(publicReply?'Respuesta pública enviada':'Comentario enviado')}catch(e){toast(e.message||'No se pudo publicar el comentario.')}finally{btn.disabled=false;btn.textContent='Enviar';renderComposerState()}}
+async function toggleResolved(c,resolved){try{await api('/rest/v1/rpc/set_project_comment_resolved',{method:'POST',body:{p_comment_id:c.comment_id,p_resolved:resolved}});await Promise.all([loadComments(true),refreshSummary()]);toast(resolved?'Comentario resuelto':'Comentario reabierto')}catch(e){toast(e.message||'No se pudo actualizar el comentario.')}}
 
-    msg.textContent='Creando cuenta…';
-    msg.classList.remove('ok');
+async function refreshSummary(){clearTimeout(summaryTimer);if(!state.boardId||!session())return;const bid=state.boardId;try{const rows=await api('/rest/v1/rpc/get_board_project_comment_summary',{method:'POST',body:{p_board_id:bid}});if(state.boardId!==bid)return;state.summary=new Map((Array.isArray(rows)?rows:[]).map(r=>[r.section_id,{total:Number(r.total_count)||0,open:Number(r.open_count)||0}]));decorateRows()}catch(e){console.warn('SOLARE Phase 10 summary:',e.message)}summaryTimer=setTimeout(refreshSummary,1800)}
+function decorateRows(){document.querySelectorAll('.row[data-sid]').forEach(row=>{const v=state.summary.get(row.dataset.sid);let pin=row.querySelector('.phase10Pin');if(!v||!v.total){pin?.remove();return}if(!pin){pin=document.createElement('span');pin.className='phase10Pin';const person=row.querySelector('.person');row.insertBefore(pin,person||null)}pin.classList.toggle('open',v.open>0);pin.textContent=`💬 ${v.open||v.total}`;pin.title=v.open?`${v.open} comentario${v.open===1?'':'s'} pendiente${v.open===1?'':'s'}`:`${v.total} comentario${v.total===1?'':'s'} resuelto${v.total===1?'':'s'}`})}
 
-    try{
-      const client=await getSignupClient();
-      const{data,error}=await client.auth.signUp({
-        email:value,
-        password,
-        options:{
-          data:{full_name:fullName||value.split('@')[0]},
-          emailRedirectTo:PROD_ORIGIN
-        }
-      });
-      if(error)throw error;
-      if(data?.session){
-        msg.textContent='Cuenta creada correctamente.';
-      }else{
-        msg.textContent='Cuenta creada. Revisa tu correo y confirma tu cuenta para continuar.';
-      }
-      msg.classList.add('ok');
-    }catch(err){
-      const text=String(err?.message||'');
-      if(/already registered|already been registered/i.test(text))msg.textContent='Este correo ya tiene una cuenta.';
-      else if(/password|too short/i.test(text))msg.textContent='La contraseña debe tener al menos 8 caracteres.';
-      else if(/email rate limit exceeded|rate limit/i.test(text))msg.textContent='Se alcanzó temporalmente el límite de correos de verificación. Inténtalo nuevamente más tarde.';
-      else if(/SOLARE_ALLOWED_EMAIL_ONLY|Database error saving new user/i.test(text))msg.textContent='Solo se permiten cuentas @webtilia.com o @gmail.com.';
-      else msg.textContent=text||'No se pudo crear la cuenta. Inténtalo nuevamente.';
-      msg.classList.remove('ok');
-    }
-  },true);
-
-  if(returningFromSignup||confirmationError){
-    if(document.readyState==='complete')setTimeout(finishSignupConfirmation,80);
-    else window.addEventListener('load',()=>setTimeout(finishSignupConfirmation,80),{once:true});
-  }
+function boot(){ensureUi();renderComposerState()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
+</script>
+<script>
+(function(){
+'use strict';
+const URL='https://oixqitkoxwoglqfugorb.supabase.co';
+const KEY='sb_publishable_g4OxrUXM9WpqLOWGdeV8Vw_6rXwoZFf';
+const STORAGE='sb-oixqitkoxwoglqfugorb-auth-token';
+const previousFetch=window.fetch.bind(window);
+const state={boardId:null,role:null,seq:0,lastAuto:0};
+let trashBackdrop=null,autoTimer=null;
+const $=q=>document.querySelector(q);
+function session(){try{const x=JSON.parse(localStorage.getItem(STORAGE)||'null');const accessToken=x?.access_token||x?.currentSession?.access_token;const user=x?.user||x?.currentSession?.user;return accessToken&&user?.id?{accessToken,user}:null}catch{return null}}
+async function api(path,{method='GET',body}={}){const s=session();if(!s)throw new Error('not_authenticated');const headers={apikey:KEY,Authorization:`Bearer ${s.accessToken}`,Accept:'application/json'};if(body!==undefined)headers['Content-Type']='application/json';const r=await previousFetch(URL+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});const t=await r.text();let d=null;if(t){try{d=JSON.parse(t)}catch{d=t}}if(!r.ok)throw new Error(d?.message||d?.error_description||`Error ${r.status}`);return d}
+function canEdit(){return state.role==='owner'||state.role==='editor'}
+function toast(m){const t=$('#toast');if(!t)return;t.textContent=m;t.classList.remove('hidden');clearTimeout(t._p11);t._p11=setTimeout(()=>t.classList.add('hidden'),2800)}
+function ago(v){const ms=Date.now()-new Date(v).getTime(),m=Math.floor(ms/60000);if(m<1)return'Ahora';if(m<60)return`Hace ${m} min`;const h=Math.floor(m/60);if(h<24)return`Hace ${h} h`;const d=Math.floor(h/24);return d===1?'Ayer':`Hace ${d} días`}
+
+function detectBoard(input){try{const raw=typeof input==='string'?input:input?.url;if(!raw)return;const u=new URL(raw,location.href);if(!u.pathname.endsWith('/rest/v1/boards'))return;const m=(u.searchParams.get('id')||'').match(/^eq\.([0-9a-f-]{36})$/i);if(!m||m[1]===state.boardId)return;state.boardId=m[1];state.role=null;clearTimeout(autoTimer);setTimeout(()=>loadMeta(m[1]),60)}catch{}}
+window.fetch=function(input,init){detectBoard(input);return previousFetch(input,init)};
+
+async function loadMeta(id){const n=++state.seq;try{const r=await api('/rest/v1/rpc/get_my_board_role',{method:'POST',body:{p_board_id:id}});if(n!==state.seq||state.boardId!==id)return;state.role=Array.isArray(r)?r[0]:r;scheduleAuto()}catch(e){console.warn('SOLARE recovery engine:',e.message)}}
+async function createVersion(){if(!state.boardId||!canEdit())return;try{await api('/rest/v1/rpc/create_board_version',{method:'POST',body:{p_board_id:state.boardId,p_label:'Versión automática'}});state.lastAuto=Date.now()}catch(e){console.warn('SOLARE recovery snapshot:',e.message)}}
+function scheduleAuto(){clearTimeout(autoTimer);if(!state.boardId||!canEdit())return;autoTimer=setTimeout(async()=>{if(state.boardId&&canEdit()&&!$('#boardView')?.classList.contains('hidden'))await createVersion();scheduleAuto()},5*60*1000);if(!state.lastAuto)setTimeout(()=>{if(state.boardId&&canEdit()&&!$('#boardView')?.classList.contains('hidden'))createVersion()},30000)}
+
+function ensureTrashEntry(){const side=$('#dashView .side'),bottom=side?.querySelector('.sideBottom');if(!side||!bottom||$('#phase11TrashEntry'))return;const b=document.createElement('button');b.id='phase11TrashEntry';b.className='phase11TrashEntry';b.type='button';b.innerHTML='<span>⌫</span><span>Papelera</span><span>›</span>';side.insertBefore(b,bottom);b.onclick=openTrash}
+function ensureTrash(){if(trashBackdrop)return;trashBackdrop=document.createElement('div');trashBackdrop.className='phase11TrashBackdrop hidden';trashBackdrop.innerHTML='<section class="phase11TrashPanel"><header class="phase11TrashHead"><div><strong>Papelera</strong><span>Los proyectos eliminados pueden restaurarse o borrarse definitivamente.</span></div><button class="phase11Close" type="button">×</button></header><div class="phase11TrashList"><div class="phase11Loading">Cargando…</div></div></section>';document.body.appendChild(trashBackdrop);trashBackdrop.onclick=e=>{if(e.target===trashBackdrop)closeTrash()};trashBackdrop.querySelector('.phase11Close').onclick=closeTrash}
+async function openTrash(){ensureTrash();trashBackdrop.classList.remove('hidden');const h=trashBackdrop.querySelector('.phase11TrashList');h.innerHTML='<div class="phase11Loading">Cargando…</div>';try{const rows=await api('/rest/v1/rpc/list_trash',{method:'POST',body:{}});renderTrash(Array.isArray(rows)?rows:[])}catch(e){h.innerHTML=`<div class="phase11Empty">${e.message||'No se pudo abrir la papelera.'}</div>`}}
+function closeTrash(){trashBackdrop?.classList.add('hidden')}
+function renderTrash(rows){const h=trashBackdrop.querySelector('.phase11TrashList');h.innerHTML='';if(!rows.length){h.innerHTML='<div class="phase11Empty">La papelera está vacía.</div>';return}rows.forEach(x=>{const r=document.createElement('div');r.className='phase11TrashRow';const info=document.createElement('div');info.className='phase11TrashInfo';const strong=document.createElement('strong');strong.textContent=x.title||'Sin título';const span=document.createElement('span');span.textContent=`Eliminado ${ago(x.deleted_at).toLowerCase()}`;info.append(strong,span);const restore=document.createElement('button');restore.type='button';restore.textContent='Restaurar';restore.onclick=()=>trashAction('restore_trashed_board',x.board_id,false);const del=document.createElement('button');del.type='button';del.className='danger';del.textContent='Eliminar';del.onclick=()=>trashAction('delete_board_forever',x.board_id,true);r.append(info,restore,del);h.appendChild(r)})}
+async function trashAction(fn,id,permanent){if(permanent&&!await window.solareConfirm({title:'¿Eliminar definitivamente?',message:'El proyecto y sus datos se eliminarán de la papelera. Esta acción no se puede deshacer.',action:'Eliminar definitivamente',danger:true}))return;trashBackdrop.querySelector('.phase11TrashPanel')?.classList.add('phase11Busy');try{await api(`/rest/v1/rpc/${fn}`,{method:'POST',body:{p_board_id:id}});toast(permanent?'Proyecto eliminado definitivamente.':'Proyecto restaurado.');await openTrash();if(!permanent)setTimeout(()=>location.reload(),450)}catch(e){toast(e.message||'No se pudo completar la acción.')}finally{trashBackdrop.querySelector('.phase11TrashPanel')?.classList.remove('phase11Busy')}}
+
+function boot(){ensureTrashEntry()}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
+})();
+</script>
+<script>
+(function(){
+'use strict';
+const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
+let active=null;
+window.solareConfirm=function({title='Confirmar acción',message='',action='Confirmar',danger=false}={}){
+ if(active)return Promise.resolve(false);
+ return new Promise(resolve=>{
+  const d=el('dialog','solareConfirmDialog');d.setAttribute('aria-labelledby','solareConfirmTitle');const icon=el('div','solareConfirmIcon'+(danger?' danger':''));const svg=window.solareIconoir?.(danger?'trash':'info-circle');if(svg)icon.append(svg);
+  const heading=el('h2','',title);heading.id='solareConfirmTitle';const description=el('p','',message);const foot=el('div','solareConfirmActions');const cancel=el('button','solareConfirmCancel','Cancelar'),ok=el('button','solareConfirmAccept'+(danger?' danger':''),action);cancel.type=ok.type='button';foot.append(cancel,ok);d.append(icon,heading,description,foot);document.body.append(d);active=d;
+  const previous=document.activeElement;let ended=false;function done(v){if(ended)return;ended=true;d.close();d.remove();active=null;if(previous?.isConnected)previous.focus();resolve(v)}
+  cancel.onclick=()=>done(false);ok.onclick=()=>done(true);d.addEventListener('cancel',e=>{e.preventDefault();done(false)});d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)done(false)}});d.addEventListener('keydown',e=>e.stopPropagation());d.showModal();cancel.focus();
+ });
+};
+let menu;
+function closeMenu(){menu?.remove();menu=null}
+function openMenu(e,board,deleteFn,openFn,anchor){
+ e.preventDefault();e.stopPropagation();closeMenu();
+ const m=el('div','solareProjectMenu');m.setAttribute('role','menu');const head=el('div','solareProjectMenuTitle',board.title||'Proyecto');m.append(head);
+ const add=(name,label,fn,danger=false)=>{const b=el('button',danger?'danger':'');b.type='button';b.setAttribute('role','menuitem');const svg=window.solareIconoir?.(name);if(svg)b.append(svg);b.append(el('span','',label));b.onclick=ev=>{ev.stopPropagation();closeMenu();fn()};m.append(b)};
+ add('nav-arrow-right','Abrir proyecto',openFn);if(deleteFn)add('trash','Mover a la papelera',deleteFn,true);
+ document.body.append(m);menu=m;const r=anchor?.getBoundingClientRect();const x=e.type==='contextmenu'?e.clientX:r?.right||e.clientX,y=e.type==='contextmenu'?e.clientY:r?.bottom||e.clientY;
+ m.style.left=Math.max(8,Math.min(x-(r&&e.type!=='contextmenu'?m.offsetWidth:0),innerWidth-m.offsetWidth-8))+'px';m.style.top=Math.max(8,Math.min(y,innerHeight-m.offsetHeight-8))+'px';m.querySelector('button')?.focus();
+}
+window.solareProjectActions=function(node,board,{remove,open,list=false}={}){
+ if(!node||node.dataset.solareProjectActions)return;node.dataset.solareProjectActions='1';
+ const context=e=>openMenu(e,board,remove,open);node.addEventListener('contextmenu',context);
+ const b=el('button','solareProjectMore');b.type='button';b.title='Opciones de '+board.title;b.setAttribute('aria-label',b.title);const svg=window.solareIconoir?.('more-horiz');if(svg)b.append(svg);else b.textContent='⋯';b.onclick=e=>openMenu(e,board,remove,open,b);
+ if(list){const wrap=el('div','solareProjectListWrap');node.replaceWith(wrap);wrap.append(node,b);wrap.addEventListener('contextmenu',e=>{if(e.target===b||e.target.closest('.solareProjectMore'))context(e)})}else{node.classList.add('solareProjectActionCard');node.append(b)}
+};
+document.addEventListener('pointerdown',e=>{if(menu&&!menu.contains(e.target)&&!e.target.closest('.solareProjectMore'))closeMenu()},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()},true);
+window.addEventListener('resize',closeMenu);window.addEventListener('scroll',closeMenu,true);
+})();
+</script>
+<script>
 (function(){
   const auth=document.getElementById('authView');
   if(auth) auth.classList.remove('hidden');
@@ -106,7 +147,7 @@ function watchBoard(row){
  stopLive();
  const job=live={id:row.id,stamp:row.mcp_sync_revision??null,online:false,seq:0};
  const active=()=>live===job&&S?.id===job.id&&!boardView.classList.contains('hidden');
- const busy=()=>held||drag||pan||sectionDrag||noteDrag||currentSection||linkSource||
+ const busy=()=>pendingDelete||held||drag||pan||sectionDrag||noteDrag||currentSection||linkSource||
   document.activeElement?.matches('input,textarea,[contenteditable=true]')||
   !menu.classList.contains('hidden')||/Guardando|Cargando/.test($('#syncState').textContent);
  function queue(delay=160){
@@ -154,7 +195,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)live?.queu
 window.addEventListener('online',()=>live?.queue(0));
 window.addEventListener('focus',()=>live?.queue(0));
 
-function showOnly(which){if(which!==boardView)stopLive();authView.classList.add('hidden');dashView.classList.add('hidden');boardView.classList.add('hidden');which.classList.remove('hidden');setBrowserTitle(which===boardView?S?.title:'')}
+function showOnly(which){if(which!==boardView){cancelPendingDelete(false);stopLive();}authView.classList.add('hidden');dashView.classList.add('hidden');boardView.classList.add('hidden');which.classList.remove('hidden');setBrowserTitle(which===boardView?S?.title:'')}
 function dbSectionToState(s){return{...s,desc:s.description_html||'',star:s.starred,watch:s.watching,tags:s.tags||[],comments:s.comments||[],activity:s.activity||[]}}
 function stateSectionToDb(s){return{title:s.title,description_html:s.desc||'',assignee:s.assignee||'',color:s.color,position:s.position??0,starred:!!s.star,watching:!!s.watch}}
 
@@ -172,10 +213,11 @@ function renderAuthMode(mode){
   $('#loginMeta').classList.toggle('hidden',recovery||signup);
   $('#authSwitchHint').classList.toggle('hidden',recovery);
   $('#authTitle').textContent=recovery?'Crea una nueva contraseña':signup?'Crea tu cuenta':'Bienvenido de vuelta';
-  $('#authLead').textContent=recovery?'Define una contraseña nueva para recuperar el acceso.':signup?'Registra tu correo corporativo o crea tu cuenta con Google.':'Accede a tus proyectos y continúa exactamente donde los dejaste.';
+  $('#authLead').classList.remove('hidden');
+  $('#authLead').textContent=recovery?'Define una contraseña nueva para recuperar el acceso.':signup?'Regístrate con tu correo o con Google.':'Inicia sesión para continuar con tus proyectos.';
   $('#authSubmit').textContent=recovery?'Guardar nueva contraseña':signup?'Crear cuenta':'Ingresar';
   $('#googleLabel').textContent=signup?'Crear cuenta con Google':'Continuar con Google';
-  $('#emailLabel').textContent=signup?'Correo corporativo':'Correo';
+  $('#emailLabel').textContent='Correo electrónico';
   $('#passwordLabel').textContent=recovery?'Nueva contraseña':'Contraseña';
   $('#email').disabled=recovery;
   $('#email').classList.toggle('hidden',recovery);
@@ -190,7 +232,7 @@ function renderAuthMode(mode){
 }
 $('#tabLogin').onclick=()=>renderAuthMode('login');
 $('#tabSignup').onclick=()=>renderAuthMode('signup');
-$('#googleAuth').onclick=async()=>{const msg=$('#authMsg');msg.textContent='Conectando con Google…';msg.classList.remove('ok');const{error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}});if(error)msg.textContent=humanAuthError(error.message)};
+$('#googleAuth').onclick=async()=>{const msg=$('#authMsg'),btn=$('#googleAuth');if(btn.disabled)return;btn.disabled=true;msg.textContent='Conectando con Google…';msg.classList.remove('ok');try{const{error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin}});if(error)throw error;}catch(error){msg.textContent=humanAuthError(error.message);btn.disabled=false;}};
 
 $('#authForm').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -226,6 +268,7 @@ $('#forgotBtn').onclick=async()=>{
   else{msg.textContent='Te enviamos un enlace para restablecer tu contraseña.';msg.classList.add('ok')}
 };
 function humanAuthError(m=''){
+  if(/provider.*not enabled|unsupported provider|provider.*disabled/i.test(m))return'El acceso con Google todavía no está habilitado. Puedes ingresar con tu correo.';
   if(/Invalid login/i.test(m))return'Correo o contraseña incorrectos.';
   if(/already registered/i.test(m))return'Este correo ya tiene una cuenta.';
   if(/Passwords do not match/i.test(m))return'Las contraseñas no coinciden.';
@@ -241,4 +284,172 @@ async function hydrateUser(user){
   await loadBoards();showOnly(dashView)
 }
 async function boot(){
-  // Supabase 
+  // Supabase stores the refresh/access session locally. If it is valid, the user
+  // enters directly without seeing the login again.
+  const{data:{session},error}=await supabase.auth.getSession();
+  if(error){showOnly(authView);renderAuthMode('login');return}
+  if(session?.user)await hydrateUser(session.user);
+  else{showOnly(authView);renderAuthMode('login')}
+}
+supabase.auth.onAuthStateChange(async(event,session)=>{
+  if(event==='PASSWORD_RECOVERY'){
+    currentUser=session?.user||currentUser;
+    showOnly(authView);renderAuthMode('recovery');
+    return;
+  }
+  if((event==='SIGNED_IN'||event==='TOKEN_REFRESHED')&&session?.user){
+    // SIGNED_IN can fire again on refresh; only hydrate when auth/dashboard state needs it.
+    if(!currentUser||currentUser.id!==session.user.id||!authView.classList.contains('hidden')) await hydrateUser(session.user);
+  }
+  if(event==='SIGNED_OUT'){
+    currentUser=null;boards=[];S=null;showOnly(authView);renderAuthMode('login')
+  }
+});
+$('#logout').onclick=async()=>{await supabase.auth.signOut()};
+
+
+/* DASHBOARD */
+async function loadBoards(){const{data,error}=await supabase.from('boards') .select('id,title,owner_id,updated_at,created_at,cam_x,cam_y,cam_zoom').is('deleted_at',null).order('updated_at',{ascending:false});if(error){toast(error.message);return}boards=data||[];renderDashboard()}
+function gradientFor(text=''){let h=0;for(const ch of text)h=(h*31+ch.charCodeAt(0))>>>0;const pairs=[['#6d5dfc','#19c5a3'],['#1ba7d8','#8b5cf6'],['#ef5a70','#f59e0b'],['#0f766e','#2563eb'],['#7c3aed','#ec4899']];return pairs[h%pairs.length]}
+function timeAgo(date){const ms=Date.now()-new Date(date).getTime(),m=Math.floor(ms/60000);if(m<1)return'Ahora';if(m<60)return`Hace ${m} min`;const h=Math.floor(m/60);if(h<24)return`Hace ${h} h`;const d=Math.floor(h/24);return d===1?'Ayer':`Hace ${d} días`}
+async function requestTrashProject(b){
+ if(!b||b.owner_id!==currentUser?.id){toast('Solo el propietario puede eliminar este proyecto.');return}
+ if(!await window.solareConfirm({title:'¿Eliminar proyecto?',message:'«'+b.title+'» se moverá a la papelera. Puedes restaurarlo desde allí.',action:'Mover a la papelera',danger:true}))return;
+ const {data,error}=await supabase.rpc('trash_board',{p_board_id:b.id});if(error||data!==true){toast('No se pudo eliminar el proyecto. '+(error?.message||''));return}await loadBoards();toast('Proyecto movido a la papelera.');window.dispatchEvent(new Event('solare:projects-changed'));
+}
+window.solareTrashProject=requestTrashProject;
+function attachProjectActions(node,b,list=false){window.solareProjectActions?.(node,b,{list,open:()=>openBoard(b.id),remove:b.owner_id===currentUser?.id?()=>requestTrashProject(b):null})}
+function boardCard(b){const [g1,g2]=gradientFor(b.title);const el=document.createElement('article');el.className='boardCard';el.style.setProperty('--g1',g1);el.style.setProperty('--g2',g2);el.innerHTML=`<div class="cardVisual"><div class="structure"><span class="stackMini"><i></i><i></i><i></i><i></i></span><span class="stackMini"><i></i><i></i><i></i></span><span class="stackMini"><i></i><i></i></span></div></div><div class="cardInfo"><div class="cardInfoText"><b></b><span>${timeAgo(b.updated_at)}</span></div><div class="openArrow">›</div></div>`;el.querySelector('b').textContent=b.title;el.onclick=()=>openBoard(b.id);queueMicrotask(()=>{if(el.isConnected)attachProjectActions(el,b)});return el}
+function renderDashboard(filter=''){const f=filter.trim().toLowerCase();const visible=boards.filter(b=>!f||b.title.toLowerCase().includes(f));$('#cards').innerHTML='';$('#boardList').innerHTML='';$('#boardCount').textContent=`${boards.length} ${boards.length===1?'proyecto':'proyectos'}`;visible.forEach(b=>$('#cards').appendChild(boardCard(b)));const create=document.createElement('button');create.className='createProjectCard';create.innerHTML='<strong>＋ Crear nuevo proyecto</strong><span>Empieza con un canvas completamente en blanco.</span>';create.onclick=()=>$('#newBoard').click();$('#cards').appendChild(create);if(!visible.length&&f){const e=document.createElement('div');e.className='emptyDash';e.innerHTML='<b>No encontramos ese proyecto.</b><span>Prueba con otro nombre.</span>';$('#cards').appendChild(e)}boards.slice(0,9).forEach(b=>{const btn=document.createElement('button');btn.className='boardListItem';btn.textContent=b.title;btn.onclick=()=>openBoard(b.id);$('#boardList').appendChild(btn);attachProjectActions(btn,b,true)})}
+$('#searchBoards').oninput=e=>renderDashboard(e.target.value);
+$('#newBoard').onclick=async()=>{setSync('Creando…');const{data,error}=await supabase.from('boards').insert({owner_id:currentUser.id,title:'Sin título'}).select().single();if(error){toast(error.message);return}boards.unshift(data);await openBoard(data.id,true)};
+
+/* BOARD LOAD */
+async function openBoard(id,focusName=false){if(pendingDelete?.committing)return;cancelPendingDelete(false);setSync('Cargando…');const{data:b,error}=await supabase.from('boards').select('*').eq('id',id).single();if(error){toast(error.message);return}const{data:pages,error:pe}=await supabase.from('pages').select('*').eq('board_id',id).order('created_at');if(pe){toast(pe.message);return}let sections=[];const pageIds=(pages||[]).map(p=>p.id);if(pageIds.length){const{data:s,error:se}=await supabase.from('sections').select('*').in('page_id',pageIds).order('position');if(se){toast(se.message);return}sections=s||[]}const sectionIds=sections.map(s=>s.id);let tagRows=[],commentRows=[],activityRows=[];if(sectionIds.length){const [t,c,a]=await Promise.all([supabase.from('section_tags').select('*').in('section_id',sectionIds),supabase.from('comments').select('*').in('section_id',sectionIds).order('created_at'),supabase.from('activity').select('*').in('section_id',sectionIds).order('created_at',{ascending:false})]);tagRows=t.data||[];commentRows=c.data||[];activityRows=a.data||[]}
+const pState=(pages||[]).map((p,i)=>({...p,index:i+1,sections:sections.filter(s=>s.page_id===p.id).map(s=>dbSectionToState({...s,tags:tagRows.filter(t=>t.section_id===s.id).map(t=>t.tag),comments:commentRows.filter(c=>c.section_id===s.id),activity:activityRows.filter(a=>a.section_id===s.id)}))}));
+const[{data:connRows,error:ce},{data:noteRows,error:ne}]=await Promise.all([supabase.from('connections').select('*').eq('board_id',id),supabase.from('notes').select('*').eq('board_id',id)]);
+schemaReady={connections:!ce,notes:!ne,theme:true};
+S={id:b.id,title:b.title,cam:{x:b.cam_x||0,y:b.cam_y||0,z:b.cam_zoom||1},pages:pState,
+  connections:ce?[]:(connRows||[]).map(c=>({id:c.id,from:c.from_section_id,to:c.to_section_id})),
+  notes:ne?[]:(noteRows||[]).map(n=>({id:n.id,x:n.x,y:n.y,text:n.text||''})),
+  theme:{primary:b.theme_primary||'#0067ff',secondary:b.theme_secondary||'#3b82f6',accent:b.theme_accent||'#8b5cf6',canvas:b.theme_canvas||'#ffffff'}
+};
+history=[];future=[];currentSection=null;linkSource=null;
+if(ce||ne)toast('Conectores/notas requieren aplicar la migración de base de datos (ver supabase/migrations)');
+showOnly(boardView);renderBoard();watchBoard(b);setSync('Guardado');if(focusName)setTimeout(()=>{$('#boardName').focus();$('#boardName').select()},50)}
+$('#backDash').onclick=async()=>{if(pendingDelete?.committing){toast('Espera a que termine el borrado.');return}cancelPendingDelete(false);if(currentSection)await closeModal();S=null;currentSection=null;await loadBoards();showOnly(dashView)};
+
+
+/* BOARD RENDER */
+function renderBoard(){if(!S)return;$('#boardName').value=S.title;view.style.transform=`translate(${S.cam.x}px,${S.cam.y}px) scale(${S.cam.z})`;$('#ztext').textContent=Math.round(S.cam.z*100)+'%';board.innerHTML='';S.pages.forEach((p,i)=>{p.index=i+1;if(!pendingDelete?.pages.has(p.id))board.appendChild(pageEl(p))});(S.notes||[]).forEach(n=>{if(!pendingDelete?.notes.has(n.id))board.appendChild(noteEl(n))});applyTheme();$$('.tool[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===tool));linkHint.classList.toggle('hidden',tool!=='connect');requestAnimationFrame(renderConnections);if(currentSection&&!backdrop.classList.contains('hidden'))fillModal()}
+function pageEl(p){const el=document.createElement('div');el.className='window';el.dataset.id=p.id;el.style.left=p.x+'px';el.style.top=p.y+'px';const t=document.createElement('div');t.className='titlebar';t.style.background=p.color;t.innerHTML='<span class="windowIndex"></span><span class="wtitle"></span><button class="more">•••</button>';t.querySelector('.windowIndex').textContent=String(p.index).padStart(2,'0');t.querySelector('.wtitle').textContent=p.title;t.querySelector('.wtitle').ondblclick=e=>{e.stopPropagation();editPageTitle(p.id)};t.onpointerdown=e=>startPageDrag(e,p.id);t.querySelector('.more').onpointerdown=e=>e.stopPropagation();t.querySelector('.more').onclick=e=>openMenu(e,p);const m=document.createElement('div');m.className='module';m.innerHTML=`<div class="mhead"><span class="moduleIcon">▦</span><span class="mlabelWrap"><span class="mlabel">MÓDULO</span><span class="mcount">${p.sections.length} ${p.sections.length===1?'sección':'secciones'}</span></span><button class="addsec">＋</button></div><div class="rows"></div>`;m.querySelector('.addsec').onclick=()=>addSection(p.id);const rows=m.querySelector('.rows');p.sections.slice().sort((a,b)=>(a.position??0)-(b.position??0)) .forEach((s,i)=>{if(!pendingDelete?.sections.has(s.id))rows.appendChild(sectionRow(p,s,i))});el.append(t,m);return el}
+function sectionRow(p,s,i){const r=document.createElement('div');r.className='row'+(linkSource===s.id?' link-source':'');r.dataset.sid=s.id;r.innerHTML='<span class="dots" title="Arrastra para reordenar">⠿</span><span class="rdot"></span><span class="rtitle"></span><span class="reorder"><button class="up">↑</button><button class="down">↓</button></span><span class="person">○</span>';r.querySelector('.rdot').style.background=s.color;r.querySelector('.rtitle').textContent=s.title;const up=r.querySelector('.up'),dn=r.querySelector('.down');up.disabled=i===0;dn.disabled=i===p.sections.length-1;up.onclick=e=>{e.stopPropagation();moveSection(p.id,s.id,-1)};dn.onclick=e=>{e.stopPropagation();moveSection(p.id,s.id,1)};r.onclick=e=>{e.stopPropagation();if(e.target.closest('.edit,.reorder,.dots'))return;if(tool==='connect'){handleLinkClick(s.id);return}openSection(s.id)};r.querySelector('.rtitle').ondblclick=e=>{e.stopPropagation();editSectionTitle(s.id)};const h=r.querySelector('.dots');h.draggable=true;h.ondragstart=e=>{sectionDrag={pid:p.id,sid:s.id};r.classList.add('moving');e.dataTransfer.setData('text/plain',s.id)};h.ondragend=()=>{sectionDrag=null;r.classList.remove('moving')};r.ondragover=e=>{if(sectionDrag?.pid===p.id)e.preventDefault()};r.ondrop=e=>{if(sectionDrag?.pid!==p.id)return;e.preventDefault();reorderDrop(p.id,sectionDrag.sid,s.id);sectionDrag=null};return r}
+
+/* Deferred destructive actions. No DB deletion until grace period ends.
+   A backup is required, and navigation cancels pending deletion. */
+let pendingDelete=null;
+function removeUndoNotice(){document.getElementById('solareUndoNotice')?.remove()}
+function showUndoNotice(count){
+ removeUndoNotice();const n=document.createElement('div');n.id='solareUndoNotice';n.className='solareUndoNotice';n.setAttribute('role','status');
+ const text=document.createElement('div'),strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=count+' elemento(s) eliminado(s)';small.textContent='Deshacer con Ctrl+Z durante 15 segundos';text.append(strong,small);const btn=document.createElement('button');btn.type='button';btn.textContent='Deshacer';btn.onclick=()=>cancelPendingDelete(true);n.append(text,btn);document.body.append(n);
+}
+function cancelPendingDelete(announce=true){
+ const p=pendingDelete;if(!p||p.committing)return false;
+ clearTimeout(p.timer);pendingDelete=null;removeUndoNotice();
+ if(S===p.state&&!boardView.classList.contains('hidden')){renderBoard();live?.queue(0);if(announce)toast('Eliminación deshecha.');}return true;
+}
+function stageDelete({pages=[],sections=[],notes=[]}){
+ if(!S||pendingDelete?.committing)return;
+ if(boardView.classList.contains('phase9Restricted'))return;
+ const p=pendingDelete||{state:S,pages:new Set(),sections:new Set(),notes:new Set(),committing:false};
+ if(p.state!==S)return;
+ for(const id of pages)if(findPage(id))p.pages.add(id);
+ for(const id of sections)if(findSection(id))p.sections.add(id);
+ for(const id of notes)if(S.notes.some(n=>n.id===id))p.notes.add(id);
+ for(const id of p.pages)for(const s of findPage(id)?.sections||[])p.sections.delete(s.id);
+ if(!p.pages.size&&!p.sections.size&&!p.notes.size)return;
+ pendingDelete=p;clearTimeout(p.timer);p.timer=setTimeout(()=>commitPendingDelete(p),15000);
+ if(currentSection&&(p.sections.has(currentSection)||p.pages.has(findSection(currentSection)?.p.id))){currentSection=null;backdrop.classList.add('hidden')}
+ renderBoard();showUndoNotice(p.pages.size+p.sections.size+p.notes.size);
+}
+async function commitPendingDelete(p){
+ if(pendingDelete!==p||S!==p.state||boardView.classList.contains('hidden')){cancelPendingDelete(false);return}
+ // Never delete while another save or a section edit is in progress.
+ if(currentSection||/Guardando|Cargando/.test($('#syncState').textContent)){p.timer=setTimeout(()=>commitPendingDelete(p),800);return}
+ p.committing=true;removeUndoNotice();setSync('Guardando…');let count=0,failed=0;
+ try{
+  const {data:backup,error:be}=await supabase.rpc('create_board_version',{p_board_id:p.state.id,p_label:'Antes de eliminar elementos'});
+  if(be||!backup)throw Error('No se pudo crear el respaldo.');
+  for(const [table,ids] of [['sections',p.sections],['pages',p.pages],['notes',p.notes]]){
+   if(!ids.size)continue;
+   let q=supabase.from(table).delete().in('id',[...ids]);if(table!=='sections')q=q.eq('board_id',p.state.id);
+   const {data,error}=await q.select('id');if(error){failed+=ids.size;continue}
+   const deleted=new Set((data||[]).map(x=>x.id));count+=deleted.size;failed+=ids.size-deleted.size;
+   const secIds=new Set(table==='sections'?[...deleted]:table==='pages'?p.state.pages.filter(x=>deleted.has(x.id)).flatMap(x=>x.sections.map(s=>s.id)):[]);
+   if(table==='pages')p.state.pages=p.state.pages.filter(x=>!deleted.has(x.id));
+   if(table==='sections')for(const page of p.state.pages)page.sections=page.sections.filter(s=>!deleted.has(s.id));
+   if(table==='notes')p.state.notes=p.state.notes.filter(x=>!deleted.has(x.id));
+   p.state.connections=(p.state.connections||[]).filter(c=>!secIds.has(c.from)&&!secIds.has(c.to));
+  }
+ }catch(e){failed=p.pages.size+p.sections.size+p.notes.size;console.warn('Solare delete cancelled',e)}
+ finally{
+  pendingDelete=null;if(S===p.state){if(count){history=[];future=[]}renderBoard();setSync('Guardado');live?.queue(0);toast(failed?'No se pudieron eliminar todos los elementos. Los restantes siguen en el proyecto.':count+' elemento(s) eliminado(s).');}
+ }
+}
+/* HISTORY - current session */
+function snapshot(){return JSON.parse(JSON.stringify(S))}function pushHistory(){history.push(snapshot());if(history.length>40)history.shift();future=[]}
+$('#undo').onclick=()=>{if(cancelPendingDelete(true))return;if(pendingDelete?.committing)return;if(!history.length)return;future.push(snapshot());S=history.pop();renderBoard();toast('Deshacer aplicado en esta sesión')};$('#redo').onclick=()=>{if(pendingDelete)return;if(!future.length)return;history.push(snapshot());S=future.pop();renderBoard();toast('Rehacer aplicado en esta sesión')};
+
+/* PAGE CRUD */
+async function addPage(x,y){pushHistory();setSync('Guardando…');const payload={board_id:S.id,title:'Nueva ventana',x,y,color:'#0067ff'};const{data,error}=await supabase.from('pages').insert(payload).select().single();if(error){toast(error.message);return}const p={...data,index:S.pages.length+1,sections:[]};S.pages.push(p);renderBoard();setSync('Guardado');requestAnimationFrame(()=>editPageTitle(p.id))}
+function editable(el,initial,onDone){el.contentEditable='true';el.classList.add('edit');el.focus();const range=document.createRange();range.selectNodeContents(el);const sel=getSelection();sel.removeAllRanges();sel.addRange(range);let done=false;const finish=async(cancel=false)=>{if(done)return;done=true;const v=cancel?initial:((el.textContent||'').trim()||'Sin título');el.contentEditable='false';el.classList.remove('edit');await onDone(v)};el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish()}if(e.key==='Escape'){e.preventDefault();finish(true)}};el.onblur=()=>finish()}
+function findPage(id){return S.pages.find(p=>p.id===id)}function findSection(id){for(const p of S.pages){const s=p.sections.find(x=>x.id===id);if(s)return{p,s}}return null}
+function editPageTitle(id){const p=findPage(id),el=document.querySelector(`[data-id="${CSS.escape(id)}"] .wtitle`);if(!p||!el)return;editable(el,p.title,async v=>{p.title=v;setSync('Guardando…');const{error}=await supabase.from('pages').update({title:v}).eq('id',id);if(error)toast(error.message);setSync('Guardado');renderBoard()})}
+function editSectionTitle(id){const f=findSection(id),el=document.querySelector(`[data-sid="${CSS.escape(id)}"] .rtitle`);if(!f||!el)return;editable(el,f.s.title,async v=>{f.s.title=v;await supabase.from('sections').update({title:v}).eq('id',id);await logActivity(id,'Renombró la sección');renderBoard()})}
+function startPageDrag(e,id){if(tool!=='select'||e.target.closest('.edit,.more'))return;const p=findPage(id);if(!p)return;e.preventDefault();drag={sx:e.clientX,sy:e.clientY,ox:p.x,oy:p.y};const el=e.currentTarget.closest('.window');el.setPointerCapture(e.pointerId);const move=v=>{p.x=drag.ox+(v.clientX-drag.sx)/S.cam.z;p.y=drag.oy+(v.clientY-drag.sy)/S.cam.z;el.style.left=p.x+'px';el.style.top=p.y+'px';renderConnections()};const up=async()=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);drag=null;setSync('Guardando…');await supabase.from('pages').update({x:p.x,y:p.y}).eq('id',id);setSync('Guardado')};el.addEventListener('pointermove',move);el.addEventListener('pointerup',up)}
+function openMenu(e,p){e.stopPropagation();menu.innerHTML='';const item=(txt,fn,cls='')=>{const b=document.createElement('button');b.textContent=txt;b.className=cls;b.onclick=()=>{menu.classList.add('hidden');fn()};menu.appendChild(b)};item('Renombrar',()=>editPageTitle(p.id));item('Agregar sección',()=>addSection(p.id));item('Duplicar ventana',()=>duplicatePage(p));const pal=document.createElement('div');pal.className='palette';COLORS.slice(0,6).forEach(c=>{const b=document.createElement('button');b.className='sw';b.style.background=c;b.onclick=async()=>{p.color=c;menu.classList.add('hidden');renderBoard();await supabase.from('pages').update({color:c}).eq('id',p.id)};pal.appendChild(b)});menu.appendChild(pal);item('Eliminar ventana',()=>deletePage(p.id),'danger');menu.style.left=Math.min(e.clientX,innerWidth-200)+'px';menu.style.top=Math.min(e.clientY,innerHeight-210)+'px';menu.classList.remove('hidden')}
+async function deletePage(id){stageDelete({pages:[id]})}
+async function duplicatePage(p){pushHistory();setSync('Guardando…');const{data:newPage,error}=await supabase.from('pages').insert({board_id:S.id,title:p.title+' (copia)',x:p.x+40,y:p.y+40,color:p.color}).select().single();if(error){toast(error.message);return}const np={...newPage,index:S.pages.length+1,sections:[]};const ordered=p.sections.slice().sort((a,b)=>a.position-b.position);for(let i=0;i<ordered.length;i++){const s=ordered[i];const{data:ns,error:se}=await supabase.from('sections').insert({page_id:np.id,title:s.title,description_html:s.desc||'',assignee:s.assignee,color:s.color,position:i}).select().single();if(se){toast(se.message);continue}np.sections.push(dbSectionToState({...ns,tags:[],comments:[],activity:[]}))}S.pages.push(np);renderBoard();setSync('Guardado')}
+
+
+/* SECTION CRUD */
+async function addSection(pid){const p=findPage(pid);if(!p)return;pushHistory();const pos=p.sections.length;const{data,error}=await supabase.from('sections').insert({page_id:pid,title:'Nueva sección',assignee:profileName,color:'#1ba7d8',position:pos}).select().single();if(error){toast(error.message);return}const s=dbSectionToState({...data,tags:[],comments:[],activity:[]});p.sections.push(s);await logActivity(s.id,'Sección creada');renderBoard();requestAnimationFrame(()=>editSectionTitle(s.id))}
+let sectionOrderQueue=Promise.resolve();
+function normalizeSectionPositions(p){p.sections.forEach((s,i)=>{s.position=i})}
+function queueSectionOrder(task){const run=sectionOrderQueue.then(task,task);sectionOrderQueue=run.catch(()=>{});return run}
+async function persistPositions(p){
+  setSync('Guardando…');
+  normalizeSectionPositions(p);
+  const results=await Promise.all(p.sections.map((s,i)=>supabase.from('sections').update({position:i}).eq('id',s.id).select('id').single()));
+  const failed=results.find(r=>r?.error||!r?.data?.id);
+  if(failed){setSync('Error al guardar');toast('No se pudo guardar el nuevo orden');return false}
+  setSync('Guardado');return true
+}
+function moveSection(pid,sid,d){return queueSectionOrder(async()=>{
+  const p=findPage(pid),i=p?.sections.findIndex(x=>x.id===sid),j=i+d;
+  if(!p||i<0||j<0||j>=p.sections.length)return false;
+  pushHistory();
+  const previous=p.sections.slice();
+  const[x]=p.sections.splice(i,1);p.sections.splice(j,0,x);
+  normalizeSectionPositions(p);renderBoard();
+  const ok=await persistPositions(p);
+  if(!ok){p.sections=previous;normalizeSectionPositions(p);renderBoard()}
+  return ok
+})}
+function reorderDrop(pid,fromId,toId){return queueSectionOrder(async()=>{
+  if(fromId===toId)return true;
+  const p=findPage(pid),from=p?.sections.findIndex(x=>x.id===fromId),to=p?.sections.findIndex(x=>x.id===toId);
+  if(!p||from<0||to<0)return false;
+  pushHistory();
+  const previous=p.sections.slice();
+  const[x]=p.sections.splice(from,1);p.sections.splice(to,0,x);
+  normalizeSectionPositions(p);renderBoard();
+  const ok=await persistPositions(p);
+  if(!ok){p.sections=previous;normalizeSectionPositions(p);renderBoard()}
+  return ok
+})}
+async function deleteSection(id){if(currentSection)await persistModal();stageDelete({sections:[id]})}
+
+/* SECTION MODAL */
+function openSection(id){currentSection=id;backdrop.classList.remove('hidden');fillModal()}
+function fillModal(){const f=findSection(currentSection);if(!f)return;const s=f.s;$('#mtitle').value=s.title;$('#desc').innerHTML=s.desc||'';$('#assign

@@ -1,112 +1,401 @@
-ontent:center;flex-direction:column;gap:7px;cursor:pointer;color:#9eb0bf}.createProjectCard strong{font-size:10px;color:#d8e3eb}.createProjectCard span{font-size:9px;color:#6f8292;text-align:center;padding:0 20px}.createProjectCard:hover{border-color:#568dff;color:#fff;background:#121f2b}.emptyDash{grid-column:1/-1;border:1px dashed #40515f;background:#111d27;min-height:160px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#8fa0af}.emptyDash b{font-size:11px}.emptyDash span{font-size:9px;margin-top:5px}
-
-/* Board: retain current logic, use Claude's lighter Whimsical-like canvas treatment. */
-#boardView{position:fixed;inset:0;background:#fff}.boardTop{height:58px;position:fixed;z-index:30;inset:0 0 auto;background:#fff;border-bottom:1px solid #e3e8ee;display:flex;align-items:center;padding:0 14px}.backBtn{width:34px;height:34px;border:0;border-radius:7px;background:#fff;color:#617081;font-size:20px}.backBtn:hover{background:#f4f7f9}.boardBrand{display:flex;align-items:center;gap:8px;margin-left:2px}.boardBrand .brandMark{width:32px;height:32px;border-radius:8px}.boardCrumb{font-size:12px;color:#8a96a3}.boardName{height:34px;border:0;outline:0;font-size:13px;font-weight:800;width:min(300px,28vw);padding:0 7px;color:#182434}.sync{font-size:10px;color:#8995a1;background:#f4f6f8;padding:5px 9px;border-radius:16px;margin-left:7px}.boardTopActions{margin-left:auto;display:flex;gap:6px;align-items:center}.topIcon{width:34px;height:34px;border:0;border-radius:7px;background:#fff;color:#617081;font-size:17px}.topIcon:hover{background:#f4f7f9}.newPage{height:36px;border:0;border-radius:7px;background:var(--solare);color:#fff;padding:0 13px;font-size:10px;font-weight:850}.newPage:hover{background:var(--solare-hover)}
-.tools{position:fixed;z-index:25;top:74px;left:12px;width:68px;padding:6px;border:1px solid #e3e8ee;border-radius:11px;background:#fff;box-shadow:0 7px 20px rgba(20,35,55,.07)}.tool{width:100%;height:54px;border:0;border-radius:8px;background:#fff;color:#607081;font-size:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.tool b{font-size:18px;font-weight:500}.tool:hover,.tool.active{background:#edf4ff;color:var(--solare)}.toolSep{height:1px;background:#e3e8ee;margin:4px 6px}
-#work{position:absolute;inset:58px 0 0;overflow:hidden;background-color:#fff;background-image:radial-gradient(#e7ebf0 1px,transparent 1px);background-size:20px 20px}.window{width:286px}.titlebar{height:45px;border-radius:6px;padding:0 38px 0 14px;box-shadow:0 4px 13px rgba(17,60,55,.09)}.windowIndex{font-size:8px;opacity:.72;margin-right:7px}.wtitle{font-size:11px;text-align:center}.wtitle.edit{border-radius:5px;padding:4px 7px}.more{right:7px;width:30px;height:30px;border-radius:6px}.module{margin-top:13px;border:1px solid #e3e8ee;border-radius:9px;box-shadow:0 12px 30px rgba(24,36,52,.08);overflow:hidden;padding:0}.mhead{height:52px;padding:0 10px;border-bottom:1px solid #edf0f3}.moduleIcon{background:#edf4ff;color:var(--solare);border-radius:6px}.mlabel{font-size:10px;color:#223044}.mcount{font-size:8px;color:#9aa6b1}.addsec{border:1px solid #e3e8ee;border-radius:50%}.addsec:hover{border-color:#80aefe;color:var(--solare)}.rows{padding:7px}.row{height:45px;margin:5px 0;border:1px solid #dfe5ea;border-radius:6px}.row:hover{border-color:#80aefe;box-shadow:0 3px 10px rgba(24,36,52,.05)}.rtitle.edit{background:#edf4ff;border-radius:4px}.person{width:23px;height:23px}.reorder button{border-radius:4px}.zoom{height:38px;border:1px solid #e3e8ee;border-radius:8px;box-shadow:0 7px 20px rgba(20,35,55,.07)}.menu{border:1px solid #e3e8ee;border-radius:9px;box-shadow:0 15px 38px rgba(20,35,55,.16)}.menu button{border-radius:6px}.backdrop{background:rgba(20,32,45,.16);padding:18px}.modal{width:min(1040px,calc(100vw - 110px));border:1px solid #dce2e8;border-radius:12px;box-shadow:0 24px 70px rgba(20,32,45,.22);grid-template-columns:minmax(0,1fr) 300px}.modalMain{padding:28px 34px}.mtitle{font-size:28px;color:#182434}.closeModal{border-radius:7px}.closeModal:hover{background:#f3f6f8}.editbar{border:1px solid #e3e8ee;border-radius:7px}.editbar button{border-radius:5px}.desc{min-height:235px;border-bottom:1px solid #e3e8ee;font-size:13px}.block{border-bottom:1px solid #e3e8ee}.commentBox input{border:1px solid #e3e8ee;border-radius:7px}.commentBox button{border-radius:7px;background:var(--solare);font-size:10px}.modalSide{border-left:1px solid #e3e8ee;background:#fcfdfe}.actions button{border:1px solid #e3e8ee;border-radius:7px}.label{text-transform:none;letter-spacing:0}.field{border:1px solid #e3e8ee;border-radius:7px}.tag{color:#0057d9;background:#edf4ff;border-radius:14px}.tagin input,.tagin button{border-color:#e3e8ee;border-radius:6px}.modulePill{border-color:#e3e8ee;border-radius:6px}.toast{border-radius:6px}
-
-/* Claude — fase 2: conectores, backlinks, notas adhesivas y tema por proyecto.
-   Variables --board-* controlan solo el canvas del proyecto; el resto de la
-   marca (auth, dashboard, --solare) no se ve afectado por el tema del usuario. */
-:root{--board-primary:#0067ff;--board-secondary:#3b82f6;--board-accent:#8b5cf6;--board-canvas:#ffffff}
-#work{background-color:var(--board-canvas)}
-.newPage{background:var(--board-primary)}.newPage:hover{filter:brightness(.92)}
-.tool:hover,.tool.active{color:var(--board-primary)}
-.moduleIcon{color:var(--board-primary)}
-
-#connections{position:absolute;top:0;left:0;pointer-events:none;overflow:visible}
-.connection-path{fill:none;stroke:var(--board-accent);stroke-width:2;opacity:.55}
-.connection-end{fill:var(--board-accent)}
-.row.link-source{border-color:var(--board-accent)!important;box-shadow:0 0 0 2px rgba(139,92,246,.22)}
-.tool[data-tool="connect"].active,.tool[data-tool="note"].active{color:var(--board-accent)}
-.linkHint{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:26;background:#111827;color:#fff;padding:9px 15px;font-size:11px;font-weight:700;border-radius:20px;box-shadow:var(--shadow-sm)}
-
-.note-card{position:absolute;width:200px;min-height:130px;background:#fef9c3;border:1px solid #eadf8e;box-shadow:0 10px 24px rgba(120,100,10,.14);display:flex;flex-direction:column;padding:8px}
-.note-card textarea{flex:1;border:0;background:transparent;resize:none;outline:0;font-size:12px;line-height:1.5;color:#4a4110;font-family:inherit;padding:4px}
-.note-card textarea::placeholder{color:#b7ac5c}
-.note-delete{align-self:flex-end;width:20px;height:20px;border:0;background:transparent;color:#8a7f2e;font-size:15px;line-height:1;cursor:pointer}
-.note-delete:hover{color:#4a4110}
-
-.themePopover{position:fixed;z-index:46;top:64px;right:16px;width:250px;background:#fff;border:1px solid #e3e8ee;border-radius:11px;box-shadow:0 18px 45px rgba(17,24,39,.17);padding:14px}
-.themePopHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:12px;color:#182434}
-.themePopHead button{border:0;background:transparent;font-size:16px;color:#8a919c;cursor:pointer}
-.themeRow{display:flex;align-items:center;justify-content:space-between;margin:9px 0;font-size:11px;color:#4b5563}
-.themeRow input[type=color]{width:34px;height:26px;border:1px solid #e3e8ee;border-radius:6px;padding:0;background:none}
-.themePresets{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:12px}
-.themePresets button{height:30px;border:1px solid #e3e8ee;border-radius:6px;background:#fff;font-size:10px;font-weight:750;color:#4b5563;cursor:pointer}
-.themePresets button.active{border-color:var(--board-primary);color:var(--board-primary)}
-
-.backlinks{display:flex;flex-direction:column;gap:6px}
-.backlink-item{display:flex;align-items:center;gap:6px;border:1px solid #e3e8ee;border-radius:7px;padding:8px 10px;font-size:11px;color:#4b5563;cursor:pointer}
-.backlink-item:hover{border-color:#80aefe;background:#f7faff}
-.backlink-item .from-page{font-weight:750;color:#182434}
-.backlink-item .arrow{color:#9aa6b1}
-.bcount{display:inline-block;min-width:16px;text-align:center;background:#edf4ff;color:var(--solare);border-radius:9px;font-size:9px;padding:2px 5px;margin-left:5px}
-
-@media(max-width:850px){#dashView{grid-template-columns:1fr}.side{display:none}.dashTop{padding:0 10px}.dashBody{padding:12px}.search{display:none}.welcomeStrip{padding:14px}.welcomeStrip:after{display:none}.cards{grid-template-columns:1fr}.newBoard{padding:0 9px}}
-@media(max-width:980px){.modal{width:calc(100vw - 18px);grid-template-columns:1fr}.modalSide{display:none}.backdrop{padding:9px}.boardCrumb,.sync{display:none}.newPage{padding:0 9px}.boardName{width:42vw}.themePopover{right:8px;left:8px;width:auto}}
-
-/* Canvas: dashboard-inspired default, with a subtle 20px dot grid. */
-#work{background-color:var(--board-canvas);background-image:radial-gradient(var(--canvas-dot,rgba(16,25,35,.14)) .8px,transparent 1px);background-size:20px 20px}
-#work.solareCanvasDark{background-image:radial-gradient(var(--canvas-dot,rgba(255,255,255,.14)) .8px,transparent 1px),radial-gradient(ellipse at 95% 5%,rgba(0,103,255,.055),transparent 50%);background-size:20px 20px,100% 100%}
-#work.solareCanvasDefault{background-color:var(--dash,#101923)}
-#work.solareCanvasDark .solare-text-editor{color:var(--solare-text-contrast,#eaf1f7)!important}
-#work .solare-text-item .solare-text-editor{color:var(--solare-text-contrast,#172033)!important}
-
-/* Project editor chrome — match the dashboard sidebar, not the canvas content. */
-#boardView .boardTop,
-#boardView .tools,
-#boardView .zoom{
-  background:var(--dash-panel,#172532)!important;
-  border-color:var(--dash-line,#2b3a47)!important;
-  color:var(--dash-text,#eef4fa)!important;
+lay:grid!important;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);grid-template-rows:auto 1fr;gap:18px 60px;align-items:center;padding:32px!important;position:relative}
+#authView.authSimple .solareAuthIntro{grid-column:1;grid-row:1/3;min-height:560px;border-radius:24px;background:linear-gradient(155deg,#142841,#0c192b 76%);color:#fff;display:flex;flex-direction:column;padding:46px;position:relative;overflow:hidden;isolation:isolate}
+.solareAuthIntro:after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 20% 100%,#0067ff55,transparent 55%),linear-gradient(#ffffff0b 1px,transparent 1px),linear-gradient(90deg,#ffffff0b 1px,transparent 1px);background-size:auto,36px 36px,36px 36px}
+.solareAuthTag{display:flex;align-items:center;gap:9px;font-size:11px;letter-spacing:.14em;font-weight:650;color:#cbd8ef}.solareSun{display:block;width:28px;height:28px}
+.solareAuthHero{margin-top:54px;font-size:clamp(32px,4vw,53px);line-height:1.12;letter-spacing:-.05em;font-weight:620}.solareAuthHero em{font-style:normal;color:#82b8ff}
+.solareAuthIntro p{color:#c3cee1;font-size:15px;line-height:1.6;max-width:360px;margin:18px 0}
+.solareAuthFoot{font-size:10px;font-weight:600;letter-spacing:.13em;color:#a3b5ce;margin-top:auto;padding-top:24px}
+.solareAuthDiagram{height:132px;width:100%;max-width:320px;position:relative;margin-top:25px}.solareAuthDiagram span{position:absolute;width:84px;height:38px;border-radius:8px;background:#1c3454;border:1px solid #6194e7;box-shadow:inset 0 3px #82b8ff}.solareAuthDiagram span:after{content:"";position:absolute;inset:14px 12px;background:linear-gradient(#9ab9e8 2px,transparent 2px 7px,#5d7ca6 7px 9px,transparent 9px)}.solareAuthDiagram span:nth-child(1){left:118px;top:0;background:#0067ff}.solareAuthDiagram span:nth-child(2){left:10px;top:82px}.solareAuthDiagram span:nth-child(3){left:118px;top:82px}.solareAuthDiagram span:nth-child(4){left:226px;top:82px}.solareAuthDiagram span:nth-child(5){display:none}.solareAuthDiagram i{position:absolute;top:38px;left:159px;width:1px;height:44px;background:#6a96d4}.solareAuthDiagram i:nth-of-type(2){left:51px;top:60px;height:22px;width:109px;border-left:1px solid #6a96d4;border-top:1px solid #6a96d4;background:none}.solareAuthDiagram i:nth-of-type(3){left:160px;top:60px;height:22px;width:109px;border-top:1px solid #6a96d4;border-right:1px solid #6a96d4;background:none}
+#authView.authSimple .authSimpleLogo{grid-column:2;grid-row:1;align-self:end;justify-content:flex-start!important;margin:0!important;color:var(--si-ink)!important;font-weight:750!important;font-size:19px!important;letter-spacing:-.03em!important}
+#authView.authSimple .authCard{grid-column:2;grid-row:2;align-self:start;width:100%!important;max-width:none!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:18px 0 20px!important}
+#authView.authSimple h2{font-size:30px!important;letter-spacing:-.045em!important;text-align:left!important;color:var(--si-ink)!important}
+#authView.authSimple .authInput{height:46px!important;border-radius:9px!important;background:#fff!important;border-color:#d5dfe9!important}
+#authView.authSimple .primaryAuth{height:46px!important;border-radius:9px!important;font-size:14px!important}
+/* Workspace: ink navigation + editorial paper surface. */
+#dashView{background:var(--si-paper)!important;color:var(--si-ink)!important}
+#dashView .side{background:var(--si-dark)!important;border-color:#263950!important;padding-left:12px;padding-right:12px}
+#dashView .sideHead{height:74px;border-color:#293b52;gap:11px;padding:0 8px}
+#dashView .side .brandMark{width:36px;height:36px;flex:none}
+.solareSideBrand{display:grid;gap:1px}.solareSideBrand .sideTitle{font-size:16px!important;letter-spacing:-.035em!important;font-weight:780;color:#fff}.solareBrandIA{color:#87b9ff}.solareSideBrand>span:last-child{font-size:8px;letter-spacing:.12em;color:#aabbd1}
+#dashView .sideWorkspace{margin:14px 0 12px;padding:12px 10px;border:1px solid #31445b;border-radius:10px;background:#1b2e46}
+#dashView .sideWorkspace b{font-size:12px;color:#fff}#dashView .sideWorkspace span{font-size:10px;color:#a4b6cf}
+#dashView .navBtn{height:40px;border-radius:8px;font-size:12px;font-weight:550;gap:10px}
+#dashView .navBtn.active,#dashView .navBtn:hover{background:#294363;color:#fff}
+#dashView .navBtn.active{box-shadow:inset 3px 0 #75afff}
+#dashView .sideSection{font-size:10px;color:#9db0c8;letter-spacing:.1em;margin-top:14px}
+#dashView .boardListItem{height:37px;font-size:11px;padding-left:20px;color:#cbd7e7;border-radius:7px}
+#dashView .boardListItem:hover{background:#293d57;color:#fff}#dashView .sideBottom{border-color:#31445b}
+#dashView .userMeta b{font-size:12px}#dashView .userMeta span{font-size:10px;color:#abbad0}
+#dashView .dashMain{background:var(--si-paper)!important}
+#dashView .dashTop{height:67px;background:#fff!important;border-color:var(--si-line)!important;padding:0 26px;gap:12px}
+#dashView .dashTop h1{font-size:15px;color:var(--si-ink)!important;font-weight:700}
+#dashView .search{height:38px;width:clamp(145px,21vw,290px);border:1px solid #dce3ec;background:#f8fafc;color:var(--si-ink);border-radius:9px;padding:0 13px;font-size:12px}
+#dashView .search::placeholder{color:#75849a}
+#dashView .newBoard{height:38px;border-radius:9px;font-size:12px;font-weight:650;padding:0 15px;background:var(--si-blue)}
+#dashView .dashBody{max-width:1550px;padding:30px 30px 48px;margin:0 auto}
+#dashView .welcomeStrip{min-height:166px;border:1px solid #dfe8f3;border-radius:18px;padding:25px 28px;background:linear-gradient(110deg,#fff 35%,#eaf2ff);isolation:isolate;box-shadow:0 3px 12px #1e3c6310}
+#dashView .welcomeStrip:after{width:320px;height:320px;right:-40px;top:-80px;z-index:-1;opacity:.8;background:repeating-radial-gradient(circle at center,transparent 0 25px,#0067ff1a 26px 27px,transparent 28px 47px)!important}
+.solareEyeline{display:block;font-size:10px;font-weight:750;letter-spacing:.14em;color:#2458a2;margin:0 0 9px}
+#dashView .welcomeStrip h2{font-size:clamp(24px,2.4vw,34px)!important;line-height:1.2;letter-spacing:-.045em;color:var(--si-ink)!important;margin:0 0 7px}
+#dashView .welcomeStrip p{font-size:13px;line-height:1.6;color:#51657e}
+#dashView .countBadge{background:#fff;border:1px solid #d7e3f2;color:#285b9d;font-size:11px;padding:7px 12px}
+#dashView .projectsHead{margin:28px 0 16px}#dashView .projectsHead h3{font-size:17px;font-weight:700;color:var(--si-ink)}#dashView .projectsHead span{font-size:11px;color:var(--si-muted)}
+#dashView .cards,#dashView .phase5TeamDashGrid{gap:18px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+#dashView .boardCard,#dashView .phase5TeamDashCard{background:#fff!important;border:1px solid var(--si-line)!important;border-radius:14px;min-height:196px;color:var(--si-ink)!important;box-shadow:0 2px 7px #19345008}
+#dashView .boardCard:hover,#dashView .phase5TeamDashCard:hover{border-color:#a4c7fa!important;box-shadow:0 8px 22px #19345014}
+#dashView .cardVisual,#dashView .phase5TeamDashCardVisual{height:126px;background:linear-gradient(140deg,#eaf1fc,#f3f6fa)!important;border-color:#e0e8f2!important}
+#dashView .cardVisual:before,#dashView .phase5TeamDashCardVisual:after{width:auto;height:auto;inset:0;border-radius:0;background-image:linear-gradient(#5475aa12 1px,transparent 1px),linear-gradient(90deg,#5475aa12 1px,transparent 1px)!important;background-size:18px 18px!important}
+#dashView .structure{left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);align-items:center;gap:10px}
+#dashView .stackMini,#dashView .phase5TeamDashStructure i{width:49px;padding:6px;border:1px solid #b6c9e7!important;border-top:4px solid var(--si-blue)!important;border-radius:6px;background:#fff!important;box-shadow:0 3px 9px #21467715}
+#dashView .stackMini:nth-child(2){transform:translateY(-9px)}#dashView .stackMini:nth-child(3){transform:translateY(8px)}
+#dashView .stackMini i{height:4px;background:#c0d0e6!important;border-radius:2px;margin:5px 0}
+#dashView .cardInfo,#dashView .phase5TeamDashCardMeta{padding:15px 16px;min-height:68px}
+#dashView .cardInfoText b,#dashView .phase5TeamDashCardMeta b{font-size:13px;font-weight:680;color:var(--si-ink)!important}
+#dashView .cardInfoText span,#dashView .phase5TeamDashCardMeta small{font-size:11px;color:var(--si-muted)!important}
+#dashView .openArrow,#dashView .phase5TeamDashCardMeta>span{color:#3b71c6}
+#dashView .createProjectCard{border:1px dashed #a9bdd9;border-radius:14px;background:#f8faff;min-height:196px}
+#dashView .createProjectCard strong{font-size:13px;color:#2458a2}#dashView .createProjectCard span{font-size:11px;color:var(--si-muted)}
+#dashView .createProjectCard:hover{background:#edf4ff;border-color:var(--si-blue)}
+#dashView .emptyDash,#dashView .phase5TeamDashEmpty{background:#fff;color:var(--si-muted);border-color:var(--si-line);border-radius:12px}
+#dashView .phase5TeamDashboard{background:var(--si-paper);color:var(--si-ink)}#dashView .phase5TeamDashTop{background:#fff;border-color:var(--si-line)}#dashView .phase5TeamDashIdentity h1,#dashView .phase5TeamDashSummaryText h2,#dashView .phase5TeamDashProjectsHead h3,#dashView .phase5TeamDashEmpty h3{color:var(--si-ink)!important}#dashView .phase5TeamDashIdentity p,#dashView .phase5TeamDashSummaryText p,#dashView .phase5TeamDashProjectsHead span,#dashView .phase5TeamDashEmpty p{color:var(--si-muted)!important}#dashView .phase5TeamDashSummary{background:#fff;border-color:var(--si-line);border-radius:16px}#dashView .phase5TeamDashManage{background:#fff;color:var(--si-ink);border-color:var(--si-line)}
+/* Editor chrome: paper surface, bottom floating rail, same canvas coordinate origin. */
+#boardView .boardTop,#boardView .tools,#boardView .zoom{background:#fff!important;border-color:#dce3ec!important;color:var(--si-ink)!important;box-shadow:0 4px 16px #1d385015!important}
+#boardView .boardTop .boardName{color:var(--si-ink)!important;caret-color:var(--si-ink);font-size:13px;font-weight:700}
+#boardView .boardTop .boardCrumb{color:var(--si-muted)!important}
+#boardView .boardTop .sync{background:#eaf5ef!important;color:#286c49!important;font-size:10px}
+#boardView .boardTop .backBtn,#boardView .boardTop .topIcon,#boardView .tools .tool,#boardView .zoom button{color:#53677f!important}
+#boardView .boardTop .backBtn:hover,#boardView .boardTop .topIcon:hover,#boardView .tools .tool:hover,#boardView .tools .tool.active,#boardView .zoom button:hover{background:#edf4ff!important;color:var(--si-blue)!important}
+#boardView .tools .tool.active b{color:var(--si-blue)!important}#boardView .tools .toolSep{background:#dce3ec!important;border-color:#dce3ec!important}#boardView .zoom span{color:var(--si-ink)!important}
+#boardView .boardTop .boardTopActions.phase12UnifiedToolbar #phase6ExportBtn,#boardView .boardTop .boardTopActions.phase12UnifiedToolbar #phase3ShareBtn,#boardView .boardTop .boardTopActions.phase12UnifiedToolbar .phase7Bell,#boardView .boardTop #phase6ExportBtn,#boardView .boardTop #phase3ShareBtn,#boardView .boardTop .phase7Bell{background:#fff!important;color:#43576e!important;border-color:#dce3ec!important}
+#boardView .boardTop .boardTopActions.phase12UnifiedToolbar #phase6ExportBtn:hover,#boardView .boardTop .boardTopActions.phase12UnifiedToolbar #phase3ShareBtn:hover,#boardView .boardTop .boardTopActions.phase12UnifiedToolbar .phase7Bell:hover{background:#edf4ff!important;color:var(--si-blue)!important;border-color:#b8d0f5!important}
+#boardView .boardTop .phase12UnifiedToolbar .phase9Avatar{border-color:#fff!important;box-shadow:0 0 0 1px #cfd9e7!important}
+#boardView .boardTop #newPage{background:var(--board-primary,#0067ff)!important;border-color:var(--board-primary,#0067ff)!important}
+#boardView .solareAiButton{background:#edf4ff;color:#2458a2;border-color:#c9ddff;border-radius:9px}#boardView .solareAiButton:hover{background:#deebff}
+#work.solareCanvasDefault{background-color:#132238!important;background-image:linear-gradient(#90acd01c 1px,transparent 1px),linear-gradient(90deg,#90acd01c 1px,transparent 1px)!important;background-size:32px 32px!important}
+#boardView .window,#shareBoard .shareWindow{background:#fff;border-radius:12px!important;outline:1px solid #a4b3c53b;box-shadow:0 7px 24px #14223925!important;overflow:visible}
+#boardView .titlebar,#shareBoard .shareWindowTitle{background-image:linear-gradient(90deg,transparent 0 5px,#fff 5px 100%)!important;border-radius:12px 12px 0 0!important;box-shadow:none!important;color:var(--si-ink)!important;text-align:left}
+#boardView .wtitle,#shareBoard .shareWindowTitle strong{color:var(--si-ink)!important;text-align:left!important;font-size:12px!important;font-weight:760!important}
+#boardView .windowIndex,#shareBoard .shareWindowIndex{color:#52667f!important;background:#eaf0f8;border-radius:5px;padding:3px 5px;font-size:9px!important;font-weight:650}
+#boardView .titlebar .more{color:#61758e!important;background:transparent!important}#boardView .titlebar .more:hover{background:#eaf0f8!important}
+#boardView .module,#shareBoard .shareModule{border-radius:0 0 12px 12px!important;box-shadow:none!important;border-color:transparent!important;background:#fff!important}
+#boardView .mhead,#shareBoard .shareModuleHead{border-top:1px solid #e9edf3;border-bottom:1px solid #e9edf3;background:#f7f9fc!important}
+#boardView .moduleIcon,#shareBoard .shareModuleIcon{background:#e6eefb!important;border-radius:7px!important}
+#boardView .mlabel,#shareBoard .shareModuleLabel b{color:#506580!important;font-size:10px!important;letter-spacing:.08em;font-weight:720}
+#boardView .mcount,#shareBoard .shareModuleLabel small{color:#65788d!important;font-size:9px!important}
+#boardView .rows,#shareBoard .shareRows{background:#fff!important;border-radius:0 0 12px 12px!important}
+#boardView .row,#shareBoard .shareRow{border-color:#e4eaf1!important;background:#f8fafc;border-radius:7px!important}
+#boardView .row:hover,#shareBoard .shareRow:hover{background:#edf4ff!important;border-color:#a9c8f6!important}
+#boardView .row.link-source{border-color:var(--board-accent)!important}
+#boardView .rtitle,#shareBoard .shareRowTitle{font-weight:600;color:var(--si-ink)!important}
+#boardView .rdot,#shareBoard .shareRowDot{width:7px;height:7px;border-radius:2px}
+#boardView .modal{border-radius:16px;border-color:#dce3ec;box-shadow:0 22px 80px #0c1c3d40}
+#boardView .modalMain{background:#fff}#boardView .modalSide{background:#f7f9fc;border-color:#e3e8ef}
+#boardView .mtitle{font-size:28px;letter-spacing:-.035em;color:var(--si-ink)}
+#boardView .desc{font-size:14px;line-height:1.75;color:#273a52}
+#boardView .editbar,#boardView .field,#boardView .tagin input{border-color:#dce3ec;border-radius:8px}
+#boardView .menu,#boardView .themePopover{border-color:#dce3ec;border-radius:12px;box-shadow:0 12px 40px #112b4a26}
+#boardView .solareAiPanel{border-radius:18px;border-color:#dce3ec;box-shadow:0 18px 70px #102d5438}
+#boardView .solareAiWelcomeIcon{border-radius:12px}
+@media(min-width:721px){
+ #boardView .tools{top:auto!important;bottom:16px!important;left:50%!important;transform:translateX(-50%)!important;display:flex!important;align-items:center;width:auto!important;max-width:calc(100vw - 300px);padding:6px!important;border-radius:13px!important;overflow-x:auto;gap:3px}
+ #boardView .tool{height:47px!important;min-width:62px;width:62px!important;flex:0 0 62px;font-size:10px!important}
+ #boardView .tool b{font-size:18px!important}#boardView .toolSep{width:1px!important;height:31px!important;margin:0 3px!important;flex:0 0 1px}
+ #boardView .zoom{bottom:17px!important;right:15px!important;border-radius:11px!important}
 }
-#boardView .boardTop{box-shadow:0 1px 0 rgba(0,0,0,.12)}
-#boardView .tools,#boardView .zoom{box-shadow:0 8px 24px rgba(0,0,0,.20)}
-#boardView .boardTop .boardName{background:transparent!important;color:#f1f5f9!important;caret-color:#f1f5f9}
-#boardView .boardTop .boardCrumb{color:#a2b3c3!important}
-#boardView .boardTop .sync{background:#233544!important;color:#b2c3d1!important}
-#boardView .boardTop .backBtn,
-#boardView .boardTop .topIcon,
-#boardView .tools .tool,
-#boardView .zoom button{background:transparent!important;color:#c0cfdb!important}
-#boardView .tools .tool:hover,
-#boardView .tools .tool.active,
-#boardView .boardTop .backBtn:hover,
-#boardView .boardTop .topIcon:hover,
-#boardView .zoom button:hover{background:#304353!important;color:#f0f6ff!important}
-#boardView .tools .tool.active b{color:#83b5ff!important}
-#boardView .tools .toolSep{background:#344756!important;border-color:#344756!important}
-#boardView .zoom span{color:#e5edf5!important}
-#boardView .boardTop .boardTopActions.phase12UnifiedToolbar #phase6ExportBtn,
-#boardView .boardTop .boardTopActions.phase12UnifiedToolbar #phase3ShareBtn,
-#boardView .boardTop .boardTopActions.phase12UnifiedToolbar .phase7Bell,
-#boardView .boardTop #phase6ExportBtn,
-#boardView .boardTop #phase3ShareBtn,
-#boardView .boardTop .phase7Bell{background:#1e3040!important;border:1px solid #34495a!important;color:#e2ebf3!important;box-shadow:none!important}
-#boardView .boardTop .boardTopActions.phase12UnifiedToolbar #phase6ExportBtn:hover,
-#boardView .boardTop .boardTopActions.phase12UnifiedToolbar #phase3ShareBtn:hover,
-#boardView .boardTop .boardTopActions.phase12UnifiedToolbar .phase7Bell:hover{background:#304353!important;border-color:#54718a!important;color:#fff!important}
-#boardView .boardTop .phase12UnifiedToolbar .phase9Avatar{border-color:#172532!important;box-shadow:0 0 0 1px #40586b!important}
-#boardView .boardTop #newPage{background:#0067ff!important;color:#fff!important;border-color:#0067ff!important}
-#boardView .boardTop #newPage:hover{background:#0057d9!important}
-#boardView .tools button:focus-visible,#boardView .boardTop button:focus-visible,#boardView .zoom button:focus-visible{outline:2px solid #83b5ff;outline-offset:2px}
+@media(max-width:980px){
+ #authView.authSimple .authSimpleWrap{width:min(460px,calc(100vw - 32px))!important;display:flex!important;flex-direction:column;gap:18px;padding:18px!important}
+ #authView.authSimple .solareAuthIntro{display:none!important}
+ #authView.authSimple .authSimpleLogo{align-self:flex-start}
+ #authView.authSimple .authCard{padding:0!important}
+}
+@media(max-width:900px){#dashView .dashTop{height:62px;padding:0 12px}#dashView .dashBody{padding:18px!important}#dashView .welcomeStrip{padding:20px!important;min-height:135px}#dashView .sideHead{height:65px}}
+@media(max-width:720px){#dashView .welcomeStrip h2{font-size:24px!important}#dashView .welcomeStrip p{font-size:12px!important}#dashView .cards,#dashView .phase5TeamDashGrid{grid-template-columns:1fr!important}#boardView .tool{font-size:8px!important}#boardView .solareAiButton{flex:none}#boardView .solareAiButton span{display:none}#dashView .dashTop h1{font-size:13px}}
+/* Shared canvas: same identity, retain original sharing permissions and controls. */
+.solareShared .shareTop{background:#fff;border-color:#dce3ec;box-shadow:0 3px 12px #1e3c6310;color:var(--si-ink)}
+.solareShared .shareBrand strong,.solareShared .shareTitleWrap h1{color:var(--si-ink)}
+.solareShared .shareCrumb{color:var(--si-muted)}
+.solareShared .shareZoom{background:#fff;border-color:#dce3ec;border-radius:11px;box-shadow:0 4px 16px #1d385015}
+.solareShared .shareModal{border-radius:16px;border-color:#dce3ec}.solareShared .shareModalHead{background:#f7f9fc}
+.solareShared .shareModalDesc{font-size:14px;line-height:1.75}
+@media(prefers-reduced-motion:reduce){.solareIdentity *{transition:none!important}}
 
-/* SOLARE IA — acceso simple */
-#authView.authSimple{position:fixed;inset:0;z-index:100;display:grid;place-items:center;min-height:100dvh;padding:24px;background:#f6f8fb;overflow:auto;color:#182434}
-#authView.authSimple .authSimpleWrap{width:min(100%,400px)}
-#authView.authSimple .authSimpleLogo{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 18px;font-size:13px;font-weight:900;letter-spacing:.08em;color:#172033}
-#authView.authSimple .authSimpleLogo .brandMark{width:30px;height:30px;border-radius:8px}
-#authView.authSimple .authCard{width:100%;max-width:none;margin:0;padding:30px;background:#fff;border:1px solid #e4e8ef;border-radius:14px;box-shadow:0 18px 45px rgba(17,24,39,.08)}
-#authView.authSimple h2{margin:0 0 24px;text-align:center;font-size:22px;line-height:1.2;letter-spacing:-.025em;color:#172033}
-#authView.authSimple .fieldLabel{display:block;margin:0 0 7px;font-size:11px;font-weight:750;color:#4d5b6c}
-#authView.authSimple .authInput{width:100%;height:44px;margin:0 0 16px;padding:0 13px;border:1px solid #dce2ea;border-radius:8px;background:#fff;color:#172033;font-size:13px;outline:none;transition:.15s}
-#authView.authSimple .authInput::placeholder{color:#a2acb8}
-#authView.authSimple .authInput:focus{border-color:#0067ff!important;box-shadow:0 0 0 3px rgba(0,103,255,.08)!important}
-#authView.authSimple .primaryAuth{width:100%;height:44px;margin-top:2px;border:0;border-radius:8px;background:#0067ff!important;color:#fff;font-size:12px;font-weight:850;box-shadow:none}
-#authView.authSimple .primaryAuth:hover{background:#0057d9!important}
-#authView.authSimple .authMsg{min-height:18px;margin:11px 0 0;text-align:center;font-size:11px;color:#dc3545}
-#authView.authSimple .authMsg.ok{color:#168153}
-#authView.authSimple .authTabs,#authView.authSimple #googleAuth,#authView.authSimple .orDivider,#authView.authSimple #confirmWrap,#authView.authSimple #loginMeta,#authView.authSimple #authLead{display:none!important}
-#authView.authSimple #authSwitchHint{margin-top:14px;text-align:center;font-size:11px;color:#7b8796}
-#authView.authSimple #authSwitchHint button{border:0;background:transparen
+/* Iconoir regular — consistent optical size and official SVG artwork. */
+.solareIdentity .solareIconoir{width:18px;height:18px;flex:none;display:inline-block;vertical-align:middle;overflow:visible;pointer-events:none}.solareIdentity .tool b{display:grid;place-items:center;height:23px}.solareIdentity .tool b .solareIconoir{width:22px;height:22px}.solareIdentity .navIcon .solareIconoir{width:18px;height:18px}.solareIdentity .solareIconTextButton{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;white-space:nowrap}.solareIdentity .solareIconTextButton .solareIconoir{width:16px;height:16px}.solareIdentity .solareAiWelcomeIcon .solareIconoir{width:25px;height:25px}.solareIdentity .solareAiModeIcon .solareIconoir{width:20px;height:20px}.solareIdentity .solareAiDisclosure .solareIconoir{width:15px;height:15px}.solareIdentity .moduleIcon .solareIconoir,.solareIdentity .shareModuleIcon .solareIconoir{width:16px;height:16px}.solareIdentity .addsec .solareIconoir,.solareIdentity .more .solareIconoir{width:17px;height:17px}.solareIdentity .openArrow .solareIconoir{width:19px;height:19px}.solareIdentity .solareIconTextButton:before{content:none!important}@media(max-width:650px){#boardView #nativeAiButton .solareIconLabel{display:none}#dashView #newBoard .solareIconLabel{display:inline}}
+
+/* Solare Studio · dark workspace palette, approved colored window identity. */
+:root{--si-workspace:#101d2d;--si-sidebar:#14243a;--si-surface:#1b2d43;--si-surface-hover:#223950;--si-border-dark:#2b425a;--si-text-dark:#f2f6fc;--si-secondary-dark:#aabdd3;--si-icon-dark:#8ebcff}
+#dashView,#dashView .dashMain,#dashView .phase5TeamDashboard{background:var(--si-workspace)!important;color:var(--si-text-dark)!important}
+#dashView .side{background:var(--si-sidebar)!important;border-color:var(--si-border-dark)!important}
+#dashView .dashTop,#dashView .phase5TeamDashTop{background:var(--si-sidebar)!important;border-color:var(--si-border-dark)!important;color:var(--si-text-dark)!important}
+#dashView .dashTop h1,#dashView .projectsHead h3,#dashView .welcomeStrip h2,#dashView .phase5TeamDashIdentity h1,#dashView .phase5TeamDashSummaryText h2,#dashView .phase5TeamDashProjectsHead h3,#dashView .phase5TeamDashEmpty h3{color:var(--si-text-dark)!important}
+#dashView .search{background:#1b2d43!important;border-color:#34506d!important;color:var(--si-text-dark)!important}
+#dashView .search::placeholder{color:#9aafc8!important}
+#dashView .welcomeStrip{background:linear-gradient(116deg,#1c3049 10%,#203c5b 100%)!important;border-color:#355371!important;box-shadow:0 4px 18px #08101e40}
+#dashView .welcomeStrip:after{background:repeating-radial-gradient(circle at center,transparent 0 25px,#88b5ff23 26px 27px,transparent 28px 47px)!important}
+#dashView .solareEyeline{color:#a0c7ff}
+#dashView .welcomeStrip p,#dashView .projectsHead span,#dashView .phase5TeamDashIdentity p,#dashView .phase5TeamDashSummaryText p,#dashView .phase5TeamDashProjectsHead span,#dashView .phase5TeamDashEmpty p{color:var(--si-secondary-dark)!important}
+#dashView .countBadge,#dashView .phase5TeamDashCount{background:#253f5e!important;border-color:#456487!important;color:#d2e5ff!important}
+#dashView .boardCard,#dashView .phase5TeamDashCard{background:var(--si-surface)!important;border-color:var(--si-border-dark)!important;color:var(--si-text-dark)!important;box-shadow:0 3px 14px #080e1a22}
+#dashView .boardCard:hover,#dashView .phase5TeamDashCard:hover{background:var(--si-surface-hover)!important;border-color:#658cbd!important;box-shadow:0 9px 24px #080e1a40}
+#dashView .cardVisual,#dashView .phase5TeamDashCardVisual{background:linear-gradient(142deg,#243f5c,#192b40)!important;border-color:#2b425a!important}
+#dashView .cardVisual:before,#dashView .phase5TeamDashCardVisual:after{background-image:linear-gradient(#8ebcff16 1px,transparent 1px),linear-gradient(90deg,#8ebcff16 1px,transparent 1px)!important}
+#dashView .stackMini,#dashView .phase5TeamDashStructure i{background:#233d5b!important;border-color:#5277a6!important;border-top-color:#77b1ff!important;box-shadow:0 3px 9px #0003}
+#dashView .stackMini i{background:#7c9bc1!important}
+#dashView .cardInfoText b,#dashView .phase5TeamDashCardMeta b{color:var(--si-text-dark)!important}
+#dashView .cardInfoText span,#dashView .phase5TeamDashCardMeta small{color:var(--si-secondary-dark)!important}
+#dashView .openArrow,#dashView .phase5TeamDashCardMeta>span{color:var(--si-icon-dark)!important}
+#dashView .createProjectCard,#dashView .emptyDash,#dashView .phase5TeamDashEmpty,#dashView .phase5TeamDashSummary{background:#18293d!important;border-color:#36516c!important;color:var(--si-secondary-dark)!important}
+#dashView .createProjectCard strong,#dashView .emptyDash b{color:#dceaff!important}
+#dashView .createProjectCard span,#dashView .emptyDash span{color:var(--si-secondary-dark)!important}
+#dashView .createProjectCard:hover{background:#223a56!important;border-color:#83b7ff!important}
+#dashView .phase5TeamDashManage{background:var(--si-surface)!important;color:var(--si-text-dark)!important;border-color:var(--si-border-dark)!important}
+/* Real Iconoir project icons, no decorative pseudo-glyphs. */
+#dashView .boardList{padding:0 3px}
+#dashView .boardListItem{display:flex;align-items:center;gap:10px;min-height:38px;height:38px;padding:0 9px!important;text-overflow:initial;overflow:hidden;color:#d8e5f5!important;font-size:12px;font-weight:500}
+#dashView .boardListItem:before{content:none!important;display:none!important}
+#dashView .solareProjectIcon{display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border-radius:7px;background:#213953;color:var(--si-icon-dark)}
+#dashView .solareProjectIcon .solareIconoir{width:17px;height:17px}
+#dashView .solareProjectLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dashView .boardListItem:hover,#dashView .boardListItem:focus-visible{background:#284460!important;color:#fff!important}
+#dashView .boardListItem:hover .solareProjectIcon{background:#35577b;color:#c2dcff}
+#dashView .boardListItem:focus-visible{outline:2px solid #8ebcff;outline-offset:-2px}
+/* Keep the project header and floating controls in the same night-blue family. */
+#boardView .boardTop,#boardView .tools,#boardView .zoom{background:var(--si-sidebar)!important;border-color:var(--si-border-dark)!important;color:var(--si-text-dark)!important;box-shadow:0 4px 18px #06101c45!important}
+#boardView .boardTop .boardName{color:var(--si-text-dark)!important;caret-color:var(--si-text-dark)}
+#boardView .boardTop .boardCrumb{color:var(--si-secondary-dark)!important}
+#boardView .boardTop .sync{background:#263e56!important;color:#cfdeed!important}
+#boardView .boardTop .backBtn,#boardView .boardTop .topIcon,#boardView .tools .tool,#boardView .zoom button{background:transparent!important;color:#c2d2e6!important}
+#boardView .boardTop .backBtn:hover,#boardView .boardTop .topIcon:hover,#boardView .tools .tool:hover,#boardView .tools .tool.active,#boardView .zoom button:hover{background:#294866!important;color:#eaf3ff!important}
+#boardView .tools .tool.active b{color:#a2ccff!important}
+#boardView .tools .toolSep{background:#36516e!important;border-color:#36516e!important}
+#boardView .zoom span{color:var(--si-text-dark)!important}
+#boardView .boardTop .boardTopActions.phase12UnifiedToolbar #phase6ExportBtn,#boardView .boardTop .boardTopActions.phase12UnifiedToolbar #phase3ShareBtn,#boardView .boardTop .boardTopActions.phase12UnifiedToolbar .phase7Bell,#boardView .boardTop #phase6ExportBtn,#boardView .boardTop #phase3ShareBtn,#boardView .boardTop .phase7Bell{background:#1d344c!important;border-color:#3a5571!important;color:#d7e5f4!important}
+#boardView .boardTop .boardTopActions.phase12UnifiedToolbar #phase6ExportBtn:hover,#boardView .boardTop .boardTopActions.phase12UnifiedToolbar #phase3ShareBtn:hover,#boardView .boardTop .boardTopActions.phase12UnifiedToolbar .phase7Bell:hover{background:#2b4865!important;color:#fff!important;border-color:#668cb8!important}
+#boardView .boardTop .phase12UnifiedToolbar .phase9Avatar{border-color:var(--si-sidebar)!important;box-shadow:0 0 0 1px #4b6886!important}
+#boardView .solareAiButton{background:#253b59!important;border-color:#698ec6!important;color:#e0edff!important}
+#boardView .solareAiButton:hover{background:#35547c!important}
+/* Solid full-width window color, separate header and body, preserve actual stored geometry. */
+#boardView .window,#shareBoard .shareWindow{background:transparent!important;outline:none!important;box-shadow:none!important;border-radius:0!important}
+#boardView .titlebar,#shareBoard .shareWindowTitle{background-image:none!important;border-radius:10px!important;box-shadow:0 4px 14px #07111d28!important;color:var(--si-header-ink,#fff)!important}
+#boardView .titlebar[style*="--si-header-color"],#shareBoard .shareWindowTitle[style*="--si-header-color"]{background-color:var(--si-header-color)!important}
+#boardView .wtitle,#shareBoard .shareWindowTitle strong{color:var(--si-header-ink,#fff)!important;text-align:center!important;font-weight:760!important}
+#boardView .windowIndex,#shareBoard .shareWindowIndex{color:var(--si-header-ink,#fff)!important;background:transparent!important;font-weight:750!important;opacity:.9;padding:2px 0}
+#boardView .titlebar .more{color:var(--si-header-ink,#fff)!important;background:transparent!important}
+#boardView .titlebar .more:hover,#boardView .wtitle.edit{background:#00000018!important}
+#boardView .module,#shareBoard .shareModule{border:1px solid #dbe4ee!important;border-radius:12px!important;background:#fff!important;box-shadow:0 6px 20px #07111d28!important}
+#boardView .mhead,#shareBoard .shareModuleHead{border-top:0!important;border-radius:11px 11px 0 0!important}
+#boardView .rows,#shareBoard .shareRows{border-radius:0 0 11px 11px!important}
+.solareShared .shareTop,.solareShared .shareZoom{background:var(--si-sidebar)!important;color:var(--si-text-dark)!important;border-color:var(--si-border-dark)!important}
+.solareShared .shareBrand strong,.solareShared .shareTitleWrap h1,.solareShared .shareZoom span{color:var(--si-text-dark)!important}
+.solareShared .shareCrumb{color:var(--si-secondary-dark)!important}
+.solareShared .shareZoom button{color:#c2d2e6!important;background:transparent!important}
+.solareShared .shareZoom button:hover{background:#294866!important;color:#fff!important}
+
+/* Authentication — a single, centered access surface. No promotional split screen. */
+#authView.authSimple:not(.hidden){display:grid!important;place-items:center!important}
+#authView.authSimple.hidden{display:none!important}
+#authView.authSimple{background:radial-gradient(ellipse at 50% 0%,#203b5a 0%,#101d2d 58%,#0e1928 100%)!important;padding:24px!important;overflow:auto!important;color:#f2f6fc!important;min-height:100dvh!important}
+#authView.authSimple .authSimpleWrap{display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;width:min(100%,430px)!important;max-width:430px!important;gap:22px!important;padding:0!important;margin:auto!important}
+#authView.authSimple .authSimpleLogo{display:flex!important;align-self:center!important;justify-content:center!important;align-items:center!important;margin:0!important;gap:10px;color:#f2f6fc!important;font-size:21px!important;font-weight:720!important;letter-spacing:-.035em!important}
+#authView.authSimple .authSimpleLogo .brandMark{width:36px;height:36px;flex:none}
+#authView.authSimple .authCard{width:100%!important;max-width:none!important;box-sizing:border-box!important;align-self:stretch!important;padding:30px!important;background:#192c42!important;border:1px solid #304963!important;border-radius:18px!important;box-shadow:0 22px 65px #070f1c55!important;color:#f2f6fc!important;margin:0!important}
+#authView.authSimple h2{text-align:center!important;font-size:25px!important;font-weight:680!important;color:#f2f6fc!important;letter-spacing:-.04em!important;margin:0 0 8px!important}
+#authView.authSimple #authLead:not(.hidden){display:block!important;text-align:center!important;color:#aabdd3!important;font-size:13px!important;line-height:1.55!important;margin:0 0 24px!important}
+#authView.authSimple .authTabs{display:none!important}
+#authView.authSimple #googleAuth:not(.hidden){display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;width:100%!important;height:46px!important;background:#f8fafc!important;border:1px solid #dbe4ef!important;color:#192b41!important;border-radius:9px!important;font-size:13px!important;font-weight:650!important;box-shadow:none!important;margin:0!important}
+#authView.authSimple #googleAuth:hover{background:#eaf1fb!important}
+#authView.authSimple #googleAuth:disabled{opacity:.65;cursor:wait}
+#authView.authSimple .solareGoogleLogo{display:block;flex:0 0 19px}
+#authView.authSimple .orDivider:not(.hidden){display:flex!important;align-items:center!important;gap:12px!important;color:#aabdd3!important;font-size:11px!important;margin:22px 0!important}
+#authView.authSimple .orDivider:before,#authView.authSimple .orDivider:after{background:#38526e!important}
+#authView.authSimple .fieldLabel{color:#d5e2f1!important;font-size:12px!important;text-transform:none!important;font-weight:550!important;letter-spacing:0!important;margin:0 0 8px!important}
+#authView.authSimple .authInput{height:46px!important;background:#122237!important;border:1px solid #3b536e!important;border-radius:9px!important;color:#f2f6fc!important;font-size:13px!important;margin:0 0 17px!important}
+#authView.authSimple .authInput::placeholder{color:#879cb5!important}
+#authView.authSimple .authInput:focus{border-color:#82b6ff!important;box-shadow:0 0 0 3px #0067ff33!important}
+#authView.authSimple #confirmWrap:not(.hidden){display:block!important}
+#authView.authSimple #loginMeta:not(.hidden){display:flex!important;justify-content:flex-end!important;align-items:center!important;margin:-4px 0 18px!important}
+#authView.authSimple #forgotBtn{color:#a5caff!important;font-size:12px!important;font-weight:550!important}
+#authView.authSimple .primaryAuth{height:46px!important;border-radius:9px!important;font-size:13px!important;font-weight:650!important;box-shadow:0 4px 10px #0067ff28!important;margin:0!important}
+#authView.authSimple #authMsg{margin:13px 0 0!important;font-size:12px!important;color:#ffb5b5!important;line-height:1.5!important;min-height:0!important}
+#authView.authSimple #authMsg:empty{display:none!important}
+#authView.authSimple #authMsg.ok{color:#9ce5bb!important}
+#authView.authSimple #authSwitchHint{color:#aabdd3!important;font-size:12px!important;margin:23px 0 0!important}
+#authView.authSimple #authSwitchHint button{color:#a5caff!important;font-size:12px!important;font-weight:650!important}
+#authView.authSimple .hidden{display:none!important}
+#authView.authSimple button:focus-visible{outline:2px solid #a5caff;outline-offset:3px}
+@media(max-width:520px){#authView.authSimple{padding:18px!important}#authView.authSimple .authSimpleWrap{gap:18px!important}#authView.authSimple .authCard{padding:24px 20px!important;border-radius:15px!important}#authView.authSimple h2{font-size:23px!important}}
+
+/* Native Solare dialogs and project menus. */
+.solareConfirmDialog{width:min(420px,calc(100vw - 32px));max-width:calc(100vw - 32px);box-sizing:border-box;padding:26px;border:1px solid #3b5571;border-radius:18px;background:#192c42;color:#f2f6fc;box-shadow:0 25px 85px #07111dcc;font-family:var(--si-font);margin:auto}
+.solareConfirmDialog::backdrop{background:#060f1ca8;backdrop-filter:blur(4px)}
+.solareConfirmIcon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#29496d;color:#a8ceff;margin-bottom:16px}
+.solareConfirmIcon.danger{background:#643643;color:#ffc2c5}.solareConfirmIcon svg{width:23px!important;height:23px!important}
+.solareConfirmDialog h2{font-size:20px;letter-spacing:-.025em;margin:0 0 10px;font-weight:680}
+.solareConfirmDialog p{font-size:13px;color:#b5c8dc;line-height:1.65;margin:0;overflow-wrap:anywhere}
+.solareConfirmActions{display:flex;gap:9px;margin-top:25px;justify-content:flex-end;flex-wrap:wrap}
+.solareConfirmActions button{padding:11px 16px;border-radius:9px;font-size:12px;font-weight:650;min-height:40px;cursor:pointer}
+.solareConfirmCancel{background:#223a54;color:#e0ecfa;border:1px solid #47617e}
+.solareConfirmAccept{background:#0067ff;color:#fff;border:1px solid #0067ff}.solareConfirmAccept.danger{background:#c73f4b;border-color:#c73f4b}
+.solareConfirmCancel:hover{background:#304a65}.solareConfirmAccept:hover{filter:brightness(1.1)}
+.solareConfirmActions button:focus-visible{outline:2px solid #a5caff;outline-offset:3px}
+.solareProjectMenu{position:fixed;z-index:99999;width:218px;padding:6px;border-radius:11px;background:#1c3046;border:1px solid #3a5571;color:#eaf3ff;box-shadow:0 15px 40px #08101c88;font:12px var(--si-font)}
+.solareProjectMenuTitle{padding:9px 9px 7px;font-weight:650;color:#aabdd3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid #344d68;margin-bottom:4px}
+.solareProjectMenu button{width:100%;display:flex;align-items:center;gap:9px;border:0;border-radius:7px;background:transparent;color:#e5effc;text-align:left;padding:10px;cursor:pointer;font-size:12px}
+.solareProjectMenu button:hover,.solareProjectMenu button:focus-visible{background:#2a4563}.solareProjectMenu button.danger{color:#ffb9bf}
+.solareProjectMenu svg{width:17px!important;height:17px!important}
+.solareProjectActionCard{position:relative}.solareProjectMore{width:29px;height:29px;display:grid;place-items:center;border-radius:7px;border:1px solid #47617e;background:#1b3048;color:#d9e8fa;cursor:pointer;flex:none}
+.solareProjectActionCard>.solareProjectMore{position:absolute;top:9px;right:9px;z-index:3}
+.solareProjectMore:hover{background:#365677;color:white}.solareProjectMore svg{width:17px!important;height:17px!important}
+.solareProjectListWrap{display:flex;align-items:center;gap:2px}.solareProjectListWrap>.boardListItem{flex:1;min-width:0}.solareProjectListWrap>.solareProjectMore{border:0;background:transparent;width:26px;height:30px;color:#9bb5d4}
+.solareProjectListWrap:hover>.solareProjectMore,.solareProjectListWrap>.solareProjectMore:focus-visible{background:#2b4663;color:#fff}
+.solareUndoNotice{position:fixed;z-index:99990;left:50%;bottom:88px;transform:translateX(-50%);display:flex;align-items:center;gap:18px;max-width:calc(100vw - 28px);padding:12px 15px;border:1px solid #466482;border-radius:12px;background:#1b3048;color:#f0f6ff;box-shadow:0 12px 35px #07101d77;font:13px var(--si-font)}
+.solareUndoNotice strong,.solareUndoNotice small{display:block}.solareUndoNotice small{color:#adc0d6;font-size:11px;margin-top:4px}.solareUndoNotice button{border:0;border-radius:8px;background:#0067ff;color:#fff;font-size:12px;font-weight:650;padding:9px 13px;cursor:pointer}
+.solareIdentity .phase11TrashPanel,.solareIdentity .phase5TeamPanel,.solareIdentity .phase5CreateCard,.solareIdentity .phase8Panel,.solareIdentity .phase5MoveCard,.solareIdentity .phase3SharePopover,.solareIdentity .modal,.solareIdentity .solareAiPanel{border-radius:16px!important;box-shadow:0 24px 80px #07111d55!important;border-color:#cbd7e5!important}
+.solareIdentity .phase11TrashBackdrop,.solareIdentity .phase5CreateBackdrop,.solareIdentity .phase5TeamBackdrop,.solareIdentity .phase8Backdrop,.solareIdentity .phase5MoveBackdrop,.solareIdentity .backdrop{background:#07111d88!important;backdrop-filter:blur(4px)}
+.solareIdentity .phase11TrashPanel button,.solareIdentity .phase5TeamPanel button,.solareIdentity .phase5CreateCard button,.solareIdentity .phase8Panel button,.solareIdentity .phase5MoveCard button,.solareIdentity .phase3SharePopover button{border-radius:8px}
+@media(max-width:520px){.solareConfirmDialog{padding:22px}.solareConfirmActions{display:grid;grid-template-columns:1fr}.solareConfirmActions .solareConfirmCancel{order:2}.solareUndoNotice{bottom:76px;gap:10px}}
+
+/* Final auth layout: reset the legacy two-column grid and center on the actual viewport. */
+#authView.authSimple:not(.hidden){position:fixed!important;inset:0!important;box-sizing:border-box!important;width:100%!important;height:100dvh!important;min-height:0!important;max-height:none!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;grid-template-columns:none!important;grid-template-rows:none!important;overflow-x:hidden!important;overflow-y:auto!important}
+#authView.authSimple .authSimpleWrap{position:relative!important;inset:auto!important;transform:none!important;box-sizing:border-box!important;flex:0 0 auto!important;width:min(100%,430px)!important;max-width:430px!important;margin-block:auto!important;margin-inline:auto!important;align-self:center!important;grid-column:auto!important;grid-row:auto!important}
+#authView.authSimple .authCard,#authView.authSimple .authSimpleLogo{grid-column:auto!important;grid-row:auto!important}
+
+/* Connections underneath the card layer. Keep exposed stroke hit areas active. */
+#view,#shareView{isolation:isolate}
+#connections,#solarePageConnections,#shareConnections,#sharePageConnections{z-index:1!important;pointer-events:none}
+#board,#shareBoard{z-index:2!important;pointer-events:none}
+#board .window,#board .note-card,#shareBoard .shareWindow,#shareBoard .shareNote{pointer-events:auto}
+#solarePageConnections .spc-hit,#connections .solareConnectionHit{pointer-events:stroke}
+#solarePageConnections .spc-segment-handle{pointer-events:all}
+#board .solarePageAnchor[data-side="bottom"]{top:100%!important}
+
+</style>
+</head><body class="solareIdentity">
+
+<section id="authView" class="authSimple">
+  <div class="authSimpleWrap">
+    <div class="authSimpleLogo"><span class="brandMark"></span><span>SOLARE IA</span></div>
+    <div class="authCard">
+      <h2 id="authTitle">Iniciar sesión</h2>
+      <p id="authLead" class="authLead hidden">Accede a tus proyectos.</p>
+      <div class="authTabs hidden" aria-hidden="true"><button id="tabLogin" class="authTab active">Iniciar sesión</button><button id="tabSignup" class="authTab">Crear cuenta</button></div>
+      <button id="googleAuth" class="oauthBtn hidden" type="button"><svg class="solareGoogleLogo" aria-hidden="true" focusable="false" viewBox="0 0 48 48" width="19" height="19"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4.1 6.1v5h6.6c3.8-3.5 6.1-8.7 6.1-14.7z"/><path fill="#34A853" d="M24 44c5.4 0 10-1.8 13.4-4.8l-6.6-5a12.3 12.3 0 0 1-18.2-6.4H5.9V33A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.8a12 12 0 0 1 0-7.6V15H5.9a20 20 0 0 0 0 18z"/><path fill="#EA4335" d="M24 11.8c3 0 5.7 1 7.8 3l5.8-5.8A19.2 19.2 0 0 0 24 4 20 20 0 0 0 5.9 15l6.7 5.2A12 12 0 0 1 24 11.8z"/></svg><span id="googleLabel">Continuar con Google</span></button>
+      <div class="orDivider hidden">o usa tu correo</div>
+      <form id="authForm">
+        <div id="nameWrap" class="hidden"><label class="fieldLabel" for="fullName">Nombre</label><input id="fullName" class="authInput" autocomplete="name" placeholder="Tu nombre y apellido" /></div>
+        <label id="emailLabel" class="fieldLabel" for="email">Correo</label><input id="email" class="authInput" type="email" autocomplete="email" placeholder="nombre@correo.com" required />
+        <label id="passwordLabel" class="fieldLabel" for="password">Contraseña</label><input id="password" class="authInput" type="password" autocomplete="current-password" placeholder="Tu contraseña" required minlength="8" />
+        <div id="confirmWrap" class="hidden"><label class="fieldLabel" for="passwordConfirm">Confirmar contraseña</label><input id="passwordConfirm" class="authInput" type="password" autocomplete="new-password" placeholder="Repite la contraseña" minlength="8" /></div>
+        <div id="loginMeta" class="authRow hidden"><button id="forgotBtn" class="linkBtn" type="button">Olvidé mi contraseña</button></div>
+        <button id="authSubmit" class="primaryAuth" type="submit">Ingresar</button>
+      </form>
+      <div id="authMsg" class="authMsg" role="status" aria-live="polite"></div>
+      <div id="authSwitchHint" class="authSwitchHint hidden">¿No tienes cuenta? <button id="authSwitchBtn" type="button">Crear cuenta</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="dashView" class="hidden">
+  <aside class="side">
+    <div class="sideHead"><span class="brandMark"></span><div class="solareSideBrand"><span class="sideTitle">SOLARE<span class="solareBrandIA"> IA</span></span><span>DESIGN WORKSPACE</span></div></div>
+    <div class="sideWorkspace"><b>Workspace personal</b><span id="workspaceEmail">—</span></div>
+    <nav class="sideNav"><button class="navBtn active"><span class="navIcon">◷</span>Recientes</button><button class="navBtn"><span class="navIcon">▦</span>Todos los proyectos</button></nav>
+    <div class="sideSection">Privado</div><div id="boardList" class="boardList"></div>
+    <div class="sideBottom"><div class="userRow"><div id="dashAvatar" class="avatar">U</div><div class="userMeta"><b id="dashName">Usuario</b><span>Cuenta activa</span></div><button id="logout" class="logout" title="Cerrar sesión">↪</button></div></div>
+  </aside>
+  <main class="dashMain">
+    <header class="dashTop"><h1>◷ Recientes</h1><div class="dashActions"><input id="searchBoards" class="search" placeholder="Buscar proyecto…" /><button id="newBoard" class="newBoard">＋ Crear nuevo proyecto</button></div></header>
+    <div class="dashBody">
+      <div class="welcomeStrip"><div><span class="solareEyeline">TU ESPACIO DE DISEÑO</span><h2 id="hello">Tus proyectos</h2><p>Organiza la arquitectura de cada sitio o producto en un espacio independiente.</p></div><span id="boardCount" class="countBadge">0 proyectos</span></div>
+      <div class="projectsHead"><h3>Proyectos recientes</h3><span>Última edición</span></div>
+      <div id="cards" class="cards"></div>
+    </div>
+  </main>
+</section>
+
+<section id="boardView" class="hidden">
+  <header class="boardTop">
+    <button id="backDash" class="backBtn" title="Volver a proyectos" aria-label="Volver a proyectos">‹</button>
+    <div class="boardBrand"><span class="brandMark"></span><span class="boardCrumb">Workspace /</span></div>
+    <input id="boardName" class="boardName" />
+    <span id="syncState" class="sync">Guardado</span>
+    <div class="boardTopActions"><button id="nativeAiButton" class="solareAiButton" type="button" title="Analizar sitemap con IA"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3zM20 3v4m-2-2h4"/></svg><span>Analizar sitemap</span></button><button id="themeBtn" class="topIcon" title="Personalizar colores">◐</button><button id="newPage" class="newPage">＋ Nueva ventana</button><div id="boardAvatar" class="boardAvatar">U</div></div>
+  </header>
+  <aside class="tools">
+    <button class="tool active" data-tool="select" title="Seleccionar (V)"><b>⌁</b>Seleccionar</button>
+    <button class="tool" data-tool="hand" title="Mano (H)"><b>✋</b>Mano</button>
+    <div class="toolSep"></div>
+    <button class="tool" data-tool="page" title="Nueva ventana (P)"><b>▭</b>Ventana</button>
+    <button class="tool" data-tool="connect" title="Conectar secciones (C)"><b>↗</b>Conectar</button>
+    <button class="tool" data-tool="note" title="Nota (N)"><b>▱</b>Nota</button>
+    <div class="toolSep"></div>
+    <button class="tool" id="fitTool" title="Ajustar todo (F)"><b>⛶</b>Ajustar</button>
+  </aside>
+  <main id="work"><div id="view" class="view"><svg id="connections" class="connections" width="8000" height="6000"></svg><div id="board" class="board"></div></div><div id="linkHint" class="linkHint hidden">Selecciona una sección de origen</div></main>
+  <div class="zoom"><button id="zout">−</button><span id="ztext">100%</span><button id="zin">＋</button></div>
+  <div id="menu" class="menu hidden"></div>
+  <div id="themePopover" class="themePopover hidden">
+    <div class="themePopHead"><strong>Personalizar proyecto</strong><button id="themeClose" aria-label="Cerrar">×</button></div>
+    <div class="themeRow"><span>Color principal</span><input id="themePrimary" type="color" value="#0067ff"></div>
+    <div class="themeRow"><span>Color secundario</span><input id="themeSecondary" type="color" value="#3b82f6"></div>
+    <div class="themeRow"><span>Acento</span><input id="themeAccent" type="color" value="#8b5cf6"></div>
+    <div class="themeRow"><span>Fondo del canvas</span><input id="themeCanvas" type="color" value="#ffffff"></div>
+    <div class="themePresets">
+      <button data-preset="solare" class="active">SOLARE</button><button data-preset="ocean">Océano</button><button data-preset="violet">Violeta</button><button data-preset="sunset">Cálido</button>
+    </div>
+  </div>
+  <div id="backdrop" class="backdrop hidden">
+    <section class="modal">
+      <div class="modalMain">
+        <div class="mtop"><input id="mtitle" class="mtitle" /><button id="modalClose" class="closeModal" aria-label="Cerrar">×</button></div>
+        <div class="editbar"><button data-cmd="bold"><b>B</b></button><button data-cmd="italic"><i>I</i></button><button data-cmd="insertUnorderedList">•≡</button><button data-cmd="insertOrderedList">1≡</button></div>
+        <div id="desc" class="desc" contenteditable="true"></div>
+        <div class="block"><div class="bh">↩ Backlinks <span id="backlinkCount" class="bcount">0</span></div><div id="backlinks" class="backlinks"><div class="empty">Las conexiones de esta sección aparecerán aquí.</div></div></div>
+        <div class="block"><div class="bh">▢ Discusión</div><div class="commentBox"><input id="comment" placeholder="Escribe un comentario…" /><button id="send">Enviar</button></div><div id="comments" class="comments"></div></div>
+      </div>
+      <aside class="modalSide">
+        <div class="actions"><button id="star" title="Favorito">☆</button><button id="watch" title="Seguir">◉</button><button id="delSec" title="Eliminar">⌫</button></div>
+        <div class="label">Responsable</div><div class="field"><input id="assignee" /></div>
+        <div class="label">Etiquetas</div><div id="tags" class="tags"></div><div class="tagin"><input id="tagin" placeholder="Nueva etiqueta" /><button id="addtag">＋</button></div>
+        <div class="label">Color</div><div id="colors" class="colors"></div>
+        <div class="label">Módulo</div><span class="modulePill">▣ Módulo único</span>
+        <div class="label">Actividad</div><div id="activity" class="activity"></div>
+      </aside>
+    </section>
+  </div>
+</section>
+<button id="undo" class="hidden" type="button" tabindex="-1" aria-hidden="true"></button>
+<button id="redo" class="hidden" type="button" tabindex="-1" aria-hidden="true"></button>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+(function(){
+'use strict';
+const URL='https://oixqitkoxwoglqfugorb.supabase.co';
+const KEY='sb_publishable_g4OxrUXM9WpqLOWGdeV8Vw_6rXwoZFf';
+const STORAGE='sb-oixqitkoxwoglqfugorb-auth-token';
+const nativeFetch=window.fetch.bind(window);
+const state={boardId:null,owner:false,checked:false,share:null,people:[],invites:[],request:0,resolving:false};
+let btn=null,panel=null,inviteForm=null,peopleHost=null,pendingHost=null,publicSelect=null,linkWrap=null,linkInput=null,copyBtn=null,rotateBtn=null,viewerNote=null,boardObserver=null;
+const $=q=>document.querySelector(q);
+function session(){try{const x=JSON.parse(localStorage.getItem(STORAGE)||'null');const accessToken=x?.access_token||x?.currentSession?.access_token;const user=x?.user||x?.currentSession?.user;return accessToken&&user?.id?{accessToken,user}:null}catch{return null}}
+function toast(m){const t=$('#toast');if(!t)return;t.textContent=m;t.classList.remove('hidden');clearTimeout(t._share);t._share=setTimeout(()=>t.classList.add('hidden'),2600)}
+function initials(v=''){return v.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'U'}
+function safeUrl(v=''){return v.replace(/["\\\n\r]/g,c=>encodeURIComponent(c))}
+function errorText(m=''){if(/user_not_registered/i.test(m))return'Ese correo todavía no tiene una cuenta confirmada en SOLARE.';if(/already_project_member/i.test(m))return'Esa persona ya tiene acceso. Puedes cambiar su permiso abajo.';if(/owner_already_has_access/i.test(m))return'El propietario ya tiene acceso total al proyecto.';if(/invalid_email/i.test(m))return'Escribe un correo válido.';if(/only_board_owner/i.test(m))return'Solo el propietario puede administrar el acceso.';return m||'No se pudo completar la operación.'}
+async function api(path,{method='GET',body,prefer}={}){const s=session();if(!s)throw new Error('Tu sesión expiró. Vuelve a iniciar sesión.');const h={apikey:KEY,Authorization:`Bearer ${s.accessToken}`,Accept:'application/json'};if(body!==undefined)h['Content-Type']='application/json';if(prefer)h.Prefer=prefer;const r=await nativeFetch(URL+path,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store'});const t=await r.text();let d=null;if(t){try{d=JSON.parse(t)}catch{d=t}}if(!r.ok)throw new Error(d?.message||d?.error_description||`Error ${r.status}`);return d}
+function first(d){return Array.isArray(d)?d[0]||null:d||null}
+function publicUrl(token){return `${location.origin}/share.html#${token}`}
+function roleLabel(r){return({owner:'Propietario',editor:'Editor',commenter:'Puede comentar',viewer:'Solo lectura',none:'Sin acceso'})[r]||'Solo lectura'}
+function resetBoard(id){if(!id)return;state.boardId=id;state.owner=false;state.checked=false;state.share=null;state.people=[];state.invites=[];close();if(btn)btn.hidden=false;syncAccess(id);window.dispatchEvent(new CustomEvent('solare:board-resolved',{detail:{boardId:id}}))}
+function detectBoard(input){try{const raw=typeof input==='string'?input:input?.url;if(!raw)return;const u=new URL(raw,location.href);if(!u.pathname.endsWith('/rest/v1/boards'))return;const m=(u.searchParams.get('id')||'').match(/^eq\.([0-9a-f-]{36})$/i);if(!m||m[1]===state.boardId)return;resetBoard(m[1])}catch{}}
+window.fetch=function(input,init){detectBoard(input);return nativeFetch(input,init)};
+async function resolveCurrentBoard(force=false){if(state.resolving)return state.boardId;if(state.boardId&&!force)return state.boardId;const view=$('#boardView');if(!view||view.classList.contains('hidden'))return null;const title=$('#boardName')?.value?.trim();if(!title||!session())return null;state.resolving=true;try{const rows=await api(`/rest/v1/boards?title=eq.${encodeURIComponent(title)}&select=id,owner_id,updated_at&order=updated_at.desc&limit=20`);if(!rows?.length)return null;let chosen=null;if(rows.length===1)chosen=rows[0];else{const visibleTitles=[...document.querySelectorAll('#board .window .wtitle')].map(x=>(x.textContent||'').trim());const visibleCount=visibleTitles.length;const matches=[];for(const b of rows){try{const pages=await api(`/rest/v1/pages?board_id=eq.${encodeURIComponent(b.id)}&select=title&order=created_at.asc`);const titles=(pages||[]).map(p=>(p.title||'').trim());if(titles.length===visibleCount&&titles.every((v,i)=>v===visibleTitles[i]))matches.push(b)}catch{}}if(matches.length===1)chosen=matches[0];else{const mine=rows.filter(x=>x.owner_id===session().user.id);chosen=mine.length===1?mine[0]:(matches[0]||rows[0])}}if(chosen?.id&&chosen.id!==state.boardId)resetBoard(chosen.id);return chosen?.id||null}catch(e){console.warn('SOLARE Share resolve:',e.message);return null}finally{state.resolving=false}}
+async function syncAccess(id=state.boardId){if(!id)return false;const n=++state.request;const s=session();if(!s)return false;if(btn)btn.hidden=false;try{const rows=await api(`/rest/v1/boards?id=eq.${encodeURIComponent(id)}&select=owner_id`);if(n!==state.request||id!==state.boardId)return state.owner;state.owner=rows?.[0]?.owner_id===s.user.id;state.checked=true;renderAccessMode();return state.owner}catch{if(n===state.request){state.owner=false;state.checked=true;renderAccessMode()}return false}}
+function ownerBlocks(){return panel?[...panel.querySelectorAll('[data-share-owner-only]')]:[]}
+function renderAccessMode(){if(!panel)return;ownerBlocks().forEach(el=>el.classList.toggle('hidden',!state.owner));viewerNote?.classList.toggle('hidden',state.owner);const sub=$('#shareCenterSub');if(sub)sub.textContent=state.owner?'Administra personas, permisos y enlace público.':'Este proyecto fue compartido contigo.';if(!state.owner&&viewerNote){viewerNote.innerHTML='<div class="shareCenterSafety"><span>👤</span><p><b>No eres el propietario de este proyecto.</b><br>Puedes trabajar según el permiso que te asignaron, pero solo el propietario puede invitar personas, cambiar permisos o administrar el enlace público.</p></div>'}}
+function avatarNode(p){const a=document.createElement('span');a.className='shareCenterAvatar';if(p.avatar_url){a.style.backgroundImage=`url("${safeUrl(p.avatar_url)}")`}else a.textContent=initials(p.full_name||p.email);return a}
+function renderPeople(){if(!peopleHost)return;peopleHost.innerHTML='';const visible=state.people.filter(p=>p.is_owner||p.access_role!=='none');if(!visible.length){peopleHost.innerHTML='<div class="shareCenterEmpty">Solo tú tienes acceso a este proyecto.</div>';return}visible.forEach(p=>{const row=document.createElement('div');row.className='shareCenterPerson';row.appendChild(avatarNode(p));const info=document.createElement('div');info.className='shareCenterPersonInfo';const strong=document.createElement('strong');strong.textContent=p.full_name||p.email||'Usuario';const small=document.createElement('span');small.textContent=p.is_owner?'Propietario del proyecto':(p.is_team_member?'Miembro del Team':p.email||'Acceso directo');info.append(strong,small);row.appendChild(info);if(p.is_owner){const fixed=document.createElement('span');fixed.className='shareCenterFixedRole';fixed.textContent='Propietario';row.appendChild(fixed)}else{const sel=document.createElement('select');[['editor','Editor'],['commenter','Puede comentar'],['viewer','Solo lectura'],['none','Quitar acceso']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;o.selected=v===p.access_role;sel.appendChild(o)});sel.onchange=()=>changeRole(p,sel);row.appendChild(sel)}peopleHost.appendChild(row)})}
+function renderPending(){if(!pendingHost)return;pendingHost.innerHTML='';const block=pendingHost.closest('.shareCenterPendingBlock');if(!state.invites.length){block?.classList.add('hidden');return}block?.classList.remove('hidden');state.invites.forEach(i=>{const row=document.createElement('div');row.className='shareCenterPending';const dot=document.createElement('span');dot.className='shareCenterPendingIcon';dot.textContent='✉';const info=document.createElement('div');info.innerHTML=`<strong></strong><span>Invitación pendiente · ${roleLabel(i.role)}</span>`;info.querySelector('strong').textContent=i.invitee_email;row.append(dot,info);pendingHost.appendChild(row)})}
+function renderPublic(){if(!publicSelect)return;const active=!!state.share?.is_active;publicSelect.value=active?(state.share?.public_mode||'commenter'):'off';const show=active&&state.share?.token;linkWrap.classList.toggle('hidden',!show);if(show)linkInput.value=publicUrl(state.share.token);const hint=$('#shareCenterPublicHint');if(hint)hint.textContent=!active?'Nadie podrá abrir el proyecto mediante enlace.':state.share.public_mode==='viewer'?'Cualquiera con el enlace podrá revisar el sitemap, sin comentar ni editar.':'Cualquiera con el enlace podrá revisar el sitemap y dejar comentarios.'}
+async function loadAll(){if(!state.boardId)return;panel.classList.add('is-loading');try{if(!state.checked)await syncAccess();if(!state.owner){renderAccessMode();return}const [shares,people,invites]=await Promise.all([api(`/rest/v1/board_shares?board_id=eq.${e
