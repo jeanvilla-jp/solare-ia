@@ -9,7 +9,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VERSIONS = ['2025-11-25','2025-06-18','2025-03-26'];
 const linkSchema = {type:'string',description:'Full Solare share.html link, including its fragment',maxLength:300};
 const readAuth = [{type:'noauth'}];
-const writeAuth = [{type:'oauth2',scopes:['solare:write']}];
+const writeAuth = [{type:'oauth2',scopes:['openid']}];
 const tool = (name,title,description,properties,required,readOnly) => ({
  name,title,description,inputSchema:{type:'object',properties,required,additionalProperties:false},
  annotations:{readOnlyHint:readOnly,destructiveHint:false,idempotentHint:readOnly,openWorldHint:false},
@@ -82,7 +82,7 @@ function paginate(data,part=1,expectedRevision){
 }
 function authError(s){
  const metadata=s.resource+'?metadata=1';
- return {content:[{type:'text',text:'Autoriza Solare con tu cuenta antes de editar.'}],isError:true,_meta:{'mcp/www_authenticate':['Bearer resource_metadata="'+metadata+'", scope="solare:write", error="invalid_token", error_description="Solare authorization required"']}};
+ return {content:[{type:'text',text:'Autoriza Solare con tu cuenta antes de editar.'}],isError:true,_meta:{'mcp/www_authenticate':['Bearer resource_metadata="'+metadata+'", scope="openid", error="invalid_token", error_description="Solare authorization required"']}};
 }
 async function authorized(req,s){
  if(!writeEnabled(s))return null;
@@ -95,10 +95,10 @@ async function authorized(req,s){
   const claims=JSON.parse(Buffer.from(parts[1],'base64url').toString('utf8'));
   const aud=Array.isArray(claims.aud)?claims.aud:[claims.aud];
   const now=Math.floor(Date.now()/1000);
-  if(claims.iss!==ISSUER||!aud.includes(s.resource)||claims.client_id!==s.client||claims.role!=='authenticated'||!UUID.test(claims.sub)||!Number.isFinite(claims.exp)||claims.exp<=now||(claims.nbf!==undefined&&(!Number.isFinite(claims.nbf)||claims.nbf>now))||!String(claims.scope||'').split(' ').includes('solare:write'))return null;
+  if(claims.iss!==ISSUER||!aud.includes(s.resource)||claims.client_id!==s.client||claims.role!=='authenticated'||!UUID.test(claims.sub)||!Number.isFinite(claims.exp)||claims.exp<=now||(claims.nbf!==undefined&&(!Number.isFinite(claims.nbf)||claims.nbf>now))||claims.is_anonymous!==false||claims.solare_write!==true)return null;
   // Supabase validates the token signature and user on its Auth endpoint.
   const user=await db('/auth/v1/user',{key:s.key,access});
-  if(user?.id!==claims.sub)return null;
+  if(user?.id!==claims.sub||user?.is_anonymous!==false)return null;
   return {key:s.key,access};
  }catch{return null;}
 }
@@ -171,7 +171,7 @@ async function handler(req,res){
  }
  if(req.method==='GET'&&req.query?.metadata==='1'){
   if(!writeEnabled(s))return res.status(404).end();
-  return res.status(200).json({resource:s.resource,authorization_servers:[ISSUER],scopes_supported:['solare:write'],bearer_methods_supported:['header']});
+  return res.status(200).json({resource:s.resource,authorization_servers:[ISSUER],scopes_supported:['openid'],bearer_methods_supported:['header']});
  }
  if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).end();}
  let msg=req.body;
