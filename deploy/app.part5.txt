@@ -1,10 +1,4 @@
-icación. Inténtalo nuevamente más tarde.';
-      msg.classList.remove('ok');
-    }
-  }
-
-  new MutationObserver(syncSignupUi).observe(nameWrap,{attributes:true,attributeFilter:['class']});
-  new MutationObserver(friendlyRateLimitMessage).observe(msg,{childList:true,characterData:true,subtree:true});
+ubtree:true});
   syncSignupUi();
 
   form.addEventListener('submit',async event=>{
@@ -241,4 +235,10 @@ function humanAuthError(m=''){
 
 async function hydrateUser(user){
   currentUser=user;
-  const{data}=await supabase.from('profiles').select('full_name').eq('id',user.id).mayb
+  const{data}=await supabase.from('profiles').select('full_name').eq('id',user.id).maybeSingle();
+  profileName=data?.full_name||user.user_metadata?.full_name||user.email?.split('@')[0]||'Usuario';
+  $('#workspaceEmail').textContent=user.email||'';$('#dashName').textContent=profileName;$('#dashAvatar').textContent=initials(profileName);$('#boardAvatar').textContent=initials(profileName);$('#hello').textContent=`Hola, ${profileName.split(' ')[0]}. Estos son tus proyectos.`;
+  await loadBoards();showOnly(dashView)
+}
+async function boot(){
+  // Supabase 

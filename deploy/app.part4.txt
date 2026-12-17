@@ -1,9 +1,4 @@
-ant}
-#authView.authSimple .authMsg{min-height:18px;margin:11px 0 0;text-align:center;font-size:11px;color:#dc3545}
-#authView.authSimple .authMsg.ok{color:#168153}
-#authView.authSimple .authTabs,#authView.authSimple #googleAuth,#authView.authSimple .orDivider,#authView.authSimple #confirmWrap,#authView.authSimple #loginMeta,#authView.authSimple #authLead{display:none!important}
-#authView.authSimple #authSwitchHint{margin-top:14px;text-align:center;font-size:11px;color:#7b8796}
-#authView.authSimple #authSwitchHint button{border:0;background:transparent;padding:0 2px;color:#0067ff;font-size:11px;font-weight:800}
+t;padding:0 2px;color:#0067ff;font-size:11px;font-weight:800}
 #authView.authSimple #authSwitchHint button:hover{text-decoration:underline}
 @media(max-width:520px){#authView.authSimple{padding:16px;background:#fff}#authView.authSimple .authSimpleWrap{width:100%}#authView.authSimple .authCard{padding:22px 4px;border:0;box-shadow:none}#authView.authSimple h2{font-size:20px}}
 </style>
@@ -17,6 +12,7 @@ ant}
 <link rel="stylesheet" href="./phase11-history.css?v=20260908c">
 <link rel="stylesheet" href="./phase12-ux.css?v=20260908c">
 <link rel="stylesheet" href="./phase12-menu-layer.css?v=20260910a">
+<link rel="stylesheet" href="./native-sitemap-ai.css?v=2">
 </head><body>
 
 <section id="authView" class="authSimple">
@@ -66,7 +62,7 @@ ant}
     <div class="boardBrand"><span class="brandMark"></span><span class="boardCrumb">Privado /</span></div>
     <input id="boardName" class="boardName" />
     <span id="syncState" class="sync">Guardado</span>
-    <div class="boardTopActions"><button id="themeBtn" class="topIcon" title="Personalizar colores">◐</button><button id="newPage" class="newPage">＋ Nueva ventana</button><div id="boardAvatar" class="boardAvatar">U</div></div>
+    <div class="boardTopActions"><button id="nativeAiButton" class="solareAiButton" type="button" title="Analizar sitemap con IA"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3zM20 3v4m-2-2h4"/></svg><span>Analizar sitemap</span></button><button id="themeBtn" class="topIcon" title="Personalizar colores">◐</button><button id="newPage" class="newPage">＋ Nueva ventana</button><div id="boardAvatar" class="boardAvatar">U</div></div>
   </header>
   <aside class="tools">
     <button class="tool active" data-tool="select" title="Seleccionar (V)"><b>⌁</b>Seleccionar</button>
@@ -222,4 +218,10 @@ ant}
   function friendlyRateLimitMessage(){
     const text=String(msg.textContent||'');
     if(/email rate limit exceeded|rate limit/i.test(text)){
-      msg.textContent='Se alcanzó temporalmente el límite de correos de verif
+      msg.textContent='Se alcanzó temporalmente el límite de correos de verificación. Inténtalo nuevamente más tarde.';
+      msg.classList.remove('ok');
+    }
+  }
+
+  new MutationObserver(syncSignupUi).observe(nameWrap,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(friendlyRateLimitMessage).observe(msg,{childList:true,characterData:true,s
