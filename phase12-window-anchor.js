@@ -53,13 +53,14 @@ function adjustPath(path){
   const fromHead=$('.titlebar',fromWindow),toHead=$('.titlebar',toWindow);
   if(!fromHead||!toHead)return false;
 
-  const fr=fromHead.getBoundingClientRect(),tr=toHead.getBoundingClientRect();
+  const fr=fromWindow.getBoundingClientRect(),tr=toWindow.getBoundingClientRect();
   const fc=center(fr),tc=center(tr);
   const fa=anchorFor(fr,tc),ta=anchorFor(tr,fc);
   const fp=svgPointFromScreen(svg,fa.x,fa.y),tp=svgPointFromScreen(svg,ta.x,ta.y);
   if(!fp||!tp)return false;
   const a={...fa,...fp},b={...ta,...tp};
-  const d=curve(a,b);
+  const route=a.axis==='y'&&a.dir===1&&b.axis==='y'&&b.dir===-1?window.solareConnectorGeometry.downward(a,b):null;
+  const d=route?route.map((p,i)=>(i?'L ':'M ')+p.x+' '+p.y).join(' '):curve(a,b);
   path.setAttribute('d',d);
   path.dataset.solareWindowAnchored='1';
   if(hit)hit.setAttribute('d',d);
@@ -93,7 +94,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 (function(){
   if(document.querySelector('script[data-solare-manual-page-connectors]'))return;
   const s=document.createElement('script');
-  s.src='./phase12-manual-page-connectors.js?v=20260910a';
+  s.src='./phase12-manual-page-connectors.js?v=bottom1';
   s.dataset.solareManualPageConnectors='1';
   document.head.appendChild(s);
 })();
@@ -109,7 +110,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 (function(){
   if(document.querySelector('script[data-solare-whimsical-bridge]'))return;
   const s=document.createElement('script');
-  s.src='./phase12-whimsical-bridge.js?v=20260910a';
+  s.src='./phase12-whimsical-bridge.js?v=bottom1';
   s.dataset.solareWhimsicalBridge='1';
   document.head.appendChild(s);
 })();

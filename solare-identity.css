@@ -269,3 +269,12 @@
 #authView.authSimple:not(.hidden){position:fixed!important;inset:0!important;box-sizing:border-box!important;width:100%!important;height:100dvh!important;min-height:0!important;max-height:none!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;grid-template-columns:none!important;grid-template-rows:none!important;overflow-x:hidden!important;overflow-y:auto!important}
 #authView.authSimple .authSimpleWrap{position:relative!important;inset:auto!important;transform:none!important;box-sizing:border-box!important;flex:0 0 auto!important;width:min(100%,430px)!important;max-width:430px!important;margin-block:auto!important;margin-inline:auto!important;align-self:center!important;grid-column:auto!important;grid-row:auto!important}
 #authView.authSimple .authCard,#authView.authSimple .authSimpleLogo{grid-column:auto!important;grid-row:auto!important}
+
+/* Connections underneath the card layer. Keep exposed stroke hit areas active. */
+#view,#shareView{isolation:isolate}
+#connections,#solarePageConnections,#shareConnections,#sharePageConnections{z-index:1!important;pointer-events:none}
+#board,#shareBoard{z-index:2!important;pointer-events:none}
+#board .window,#board .note-card,#shareBoard .shareWindow,#shareBoard .shareNote{pointer-events:auto}
+#solarePageConnections .spc-hit,#connections .solareConnectionHit{pointer-events:stroke}
+#solarePageConnections .spc-segment-handle{pointer-events:all}
+#board .solarePageAnchor[data-side="bottom"]{top:100%!important}

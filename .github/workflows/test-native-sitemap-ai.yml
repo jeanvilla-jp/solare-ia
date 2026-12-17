@@ -14,5 +14,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check api/sitemap-ai.js && node --check native-sitemap-ai.js && node --check app.js && node --check solare-identity.js && node --check solare-dialogs.js && node --check phase11-history.js && node --check phase3-owner.js && node --check phase5-teams.js && node --check phase5-team-dashboard.js
-      - run: node --test tests/native-sitemap-ai.test.cjs
+      - run: node --check api/sitemap-ai.js && node --check native-sitemap-ai.js && node --check app.js && node --check solare-identity.js && node --check solare-dialogs.js && node --check phase11-history.js && node --check phase3-owner.js && node --check phase5-teams.js && node --check phase5-team-dashboard.js && node --check solare-connector-geometry.js && node --check phase12-manual-page-connectors.js && node --check phase12-window-anchor.js && node --check share-mirror.js && node --check phase12-whimsical-bridge.js
+      - run: node --test tests/native-sitemap-ai.test.cjs tests/solare-connector-geometry.test.cjs

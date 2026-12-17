@@ -76,16 +76,9 @@ function headerPoint(pageId,side){
   const svg=layer();
   if(!svg)return null;
   const page=$(`#shareBoard .shareWindow[data-page-id="${CSS.escape(pageId)}"]`);
-  const head=$('.shareWindowTitle',page);
-  if(!head)return null;
-  const r=head.getBoundingClientRect();
-  const xy={
-    top:[r.left+r.width/2,r.top],
-    right:[r.right,r.top+r.height/2],
-    bottom:[r.left+r.width/2,r.bottom],
-    left:[r.left,r.top+r.height/2]
-  }[side]||[r.left+r.width/2,r.bottom];
-  return svgPointFromScreen(svg,xy[0],xy[1]);
+  if(!page)return null;const head=$('.shareWindowTitle',page);if(!head)return null;
+  const p=window.solareConnectorGeometry.anchorPoint(page.getBoundingClientRect(),head.getBoundingClientRect(),side);
+  return svgPointFromScreen(svg,p.x,p.y);
 }
 
 function offset(p,side,d=34){
@@ -118,6 +111,7 @@ function cleanPoints(points){
 }
 
 function autoInterior(start,end,fromSide,toSide){
+  if(fromSide==='bottom'&&toSide==='top'){const route=window.solareConnectorGeometry.downward(start,end);if(route)return route.slice(1,-1)}
   const a=offset(start,fromSide),b=offset(end,toSide);
   let pts=[a];
   const fh=fromSide==='left'||fromSide==='right';
@@ -134,9 +128,7 @@ function fullPoints(c){
   const start=headerPoint(c.from_page_id,c.from_side);
   const end=headerPoint(c.to_page_id,c.to_side);
   if(!start||!end)return null;
-  const wp=Array.isArray(c.route?.waypoints)&&c.route.waypoints.length
-    ?c.route.waypoints.map(p=>({x:+p.x,y:+p.y}))
-    :autoInterior(start,end,c.from_side,c.to_side);
+  const wp=window.solareConnectorGeometry.validWaypoints(c.route?.waypoints,start,end,c.from_side,c.to_side)||autoInterior(start,end,c.from_side,c.to_side);
   return cleanPoints([start,...wp,end]);
 }
 
