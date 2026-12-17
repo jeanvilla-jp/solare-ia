@@ -1,54 +1,4 @@
-reshToken:false,
-        detectSessionInUrl:false,
-        storageKey:'solare-signup-helper'
-      }
-    });
-    return signupClient;
-  }
-
-  function showLoginMessage(text,isError=false){
-    try{history.replaceState({},'',location.pathname+location.search)}catch(_e){}
-    document.getElementById('authView')?.classList.remove('hidden');
-    document.getElementById('dashView')?.classList.add('hidden');
-    document.getElementById('boardView')?.classList.add('hidden');
-    document.getElementById('tabLogin')?.click();
-    setTimeout(()=>{
-      msg.textContent=text;
-      msg.classList.toggle('ok',!isError);
-    },0);
-  }
-
-  async function finishSignupConfirmation(){
-    if(confirmationHandled)return;
-    confirmationHandled=true;
-
-    if(confirmationError){
-      showLoginMessage('No pudimos validar ese enlace. Solicita una nueva verificación e inténtalo otra vez.',true);
-      return;
-    }
-
-    const started=Date.now();
-    const waitForApp=async()=>{
-      const dash=document.getElementById('dashView');
-      const logout=document.getElementById('logout');
-      if(dash&&!dash.classList.contains('hidden')&&logout&&typeof logout.onclick==='function'){
-        try{await logout.onclick()}catch(_e){}
-        showLoginMessage('Correo verificado correctamente. Ya puedes iniciar sesión.');
-        return;
-      }
-      if(Date.now()-started<12000){
-        setTimeout(waitForApp,100);
-        return;
-      }
-      showLoginMessage('Correo verificado. Ya puedes iniciar sesión.');
-    };
-    waitForApp();
-  }
-
-  function friendlyRateLimitMessage(){
-    const text=String(msg.textContent||'');
-    if(/email rate limit exceeded|rate limit/i.test(text)){
-      msg.textContent='Se alcanzó temporalmente el límite de correos de verificación. Inténtalo nuevamente más tarde.';
+icación. Inténtalo nuevamente más tarde.';
       msg.classList.remove('ok');
     }
   }
@@ -148,7 +98,69 @@ function initials(name){return (name||'U').split(/\s+/).filter(Boolean).slice(0,
 function escapeHtml(v){const d=document.createElement('div');d.textContent=v??'';return d.innerHTML}
 function setSync(txt='Guardado'){$('#syncState').textContent=txt}
 function setBrowserTitle(projectTitle=''){document.title=projectTitle?`${projectTitle} - SOLARE IA`:'SOLARE IA'}
-function showOnly(which){authView.classList.add('hidden');dashView.classList.add('hidden');boardView.classList.add('hidden');which.classList.remove('hidden');setBrowserTitle(which===boardView?S?.title:'')}
+// Active board only. Realtime invalidates the view; data always comes from RLS reads.
+let live=null, held=false, localEpoch=0;
+for(const event of ['pointerdown','pointerup','pointercancel','input','keydown','dragend'])
+ window.addEventListener(event,()=>{localEpoch++;if(event==='pointerdown')held=true;if(/^pointer(up|cancel)$/.test(event))held=false},true);
+window.addEventListener('blur',()=>{held=false});
+function stopLive(){
+ const prev=live;live=null;if(!prev)return;
+ clearTimeout(prev.timer);clearInterval(prev.poll);
+ if(prev.channel)supabase.removeChannel(prev.channel).catch(()=>{});
+}
+function watchBoard(row){
+ stopLive();
+ const job=live={id:row.id,stamp:row.mcp_sync_revision??null,online:false,seq:0};
+ const active=()=>live===job&&S?.id===job.id&&!boardView.classList.contains('hidden');
+ const busy=()=>held||drag||pan||sectionDrag||noteDrag||currentSection||linkSource||
+  document.activeElement?.matches('input,textarea,[contenteditable=true]')||
+  !menu.classList.contains('hidden')||/Guardando|Cargando/.test($('#syncState').textContent);
+ function queue(delay=160){
+  if(!active())return;
+  job.seq++;clearTimeout(job.timer);
+  if(!document.hidden)job.timer=setTimeout(refresh,delay);
+ }
+ job.queue=queue;
+ async function refresh(){
+  if(!active()||document.hidden)return;
+  if(busy()||job.loading){queue(400);return}
+  const seq=job.seq,epoch=localEpoch,prev=S;
+  job.loading=true;
+  try{
+   const {data:b,error}=await supabase.from('boards').select('id,mcp_sync_revision').eq('id',job.id).single();
+   if(error||!b)throw Error('board');
+   if(!active()||seq!==job.seq||b.mcp_sync_revision===job.stamp)return;
+   const {data:rows,error:err}=await supabase.from('pages')
+    .select('id,board_id,title,x,y,color,created_at,sections(id,page_id,title,position,color,description_html,assignee,starred,watching)')
+    .eq('board_id',job.id).order('created_at');
+   if(err||!rows||rows.length>=1000||rows.some(p=>!Array.isArray(p.sections)||p.sections.length>=1000))throw Error('snapshot');
+   if(!active()||seq!==job.seq)return;
+   if(S!==prev||busy()||localEpoch!==epoch){queue(350);return}
+   const byId=new Map(S.pages.flatMap(p=>p.sections.map(s=>[s.id,s])));
+   const pages=rows.map((p,i)=>({...p,index:i+1,sections:p.sections.sort((a,b)=>a.position-b.position)
+    .map(s=>dbSectionToState({...byId.get(s.id),...s}))}));
+   const shape=ps=>JSON.stringify(ps.map(p=>[p.id,p.title,p.x,p.y,p.color,p.sections.map(s=>[s.id,s.title,s.desc,s.position,s.color])]));
+   if(shape(S.pages)!==shape(pages)){
+    S.pages=pages;history=[];future=[];renderBoard();
+    toast('Sitemap actualizado');
+   }
+   window.dispatchEvent(new CustomEvent('solare:sync-connectors',{detail:{id:job.id}}));
+   job.stamp=b.mcp_sync_revision;
+  }catch{if(active())queue(5000)}finally{job.loading=false}
+ }
+ job.poll=setInterval(()=>{if(active()&&!document.hidden&&!job.online)queue(0)},6000);
+ try{
+  job.channel=supabase.channel('solare-board-'+job.id)
+   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'boards',filter:'id=eq.'+job.id},event=>{
+    if(active()&&event.new?.id===job.id&&event.new.mcp_sync_revision!==job.stamp)queue();
+   }).subscribe(status=>{job.online=status==='SUBSCRIBED';if(job.online)queue(0)});
+ }catch{job.online=false}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)live?.queue(0)});
+window.addEventListener('online',()=>live?.queue(0));
+window.addEventListener('focus',()=>live?.queue(0));
+
+function showOnly(which){if(which!==boardView)stopLive();authView.classList.add('hidden');dashView.classList.add('hidden');boardView.classList.add('hidden');which.classList.remove('hidden');setBrowserTitle(which===boardView?S?.title:'')}
 function dbSectionToState(s){return{...s,desc:s.description_html||'',star:s.starred,watch:s.watching,tags:s.tags||[],comments:s.comments||[],activity:s.activity||[]}}
 function stateSectionToDb(s){return{title:s.title,description_html:s.desc||'',assignee:s.assignee||'',color:s.color,position:s.position??0,starred:!!s.star,watching:!!s.watch}}
 
@@ -229,25 +241,4 @@ function humanAuthError(m=''){
 
 async function hydrateUser(user){
   currentUser=user;
-  const{data}=await supabase.from('profiles').select('full_name').eq('id',user.id).maybeSingle();
-  profileName=data?.full_name||user.user_metadata?.full_name||user.email?.split('@')[0]||'Usuario';
-  $('#workspaceEmail').textContent=user.email||'';$('#dashName').textContent=profileName;$('#dashAvatar').textContent=initials(profileName);$('#boardAvatar').textContent=initials(profileName);$('#hello').textContent=`Hola, ${profileName.split(' ')[0]}. Estos son tus proyectos.`;
-  await loadBoards();showOnly(dashView)
-}
-async function boot(){
-  // Supabase stores the refresh/access session locally. If it is valid, the user
-  // enters directly without seeing the login again.
-  const{data:{session},error}=await supabase.auth.getSession();
-  if(error){showOnly(authView);renderAuthMode('login');return}
-  if(session?.user)await hydrateUser(session.user);
-  else{showOnly(authView);renderAuthMode('login')}
-}
-supabase.auth.onAuthStateChange(async(event,session)=>{
-  if(event==='PASSWORD_RECOVERY'){
-    currentUser=session?.user||currentUser;
-    showOnly(authView);renderAuthMode('recovery');
-    return;
-  }
-  if((event==='SIGNED_IN'||event==='TOKEN_REFRESHED')&&session?.user){
-    // SIGNED_IN can fire again on refresh; only hydrate when auth/dashboard state needs it.
-    if(!currentUser||currentUser.id!==session.user.id||!authView.classList.contains('hidden')) await hydrateUser(
+  const{data}=await supabase.from('profiles').select('full_name').eq('id',user.id).mayb

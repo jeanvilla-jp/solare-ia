@@ -1,13 +1,4 @@
-ple .authSimpleLogo{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 18px;font-size:13px;font-weight:900;letter-spacing:.08em;color:#172033}
-#authView.authSimple .authSimpleLogo .brandMark{width:30px;height:30px;border-radius:8px}
-#authView.authSimple .authCard{width:100%;max-width:none;margin:0;padding:30px;background:#fff;border:1px solid #e4e8ef;border-radius:14px;box-shadow:0 18px 45px rgba(17,24,39,.08)}
-#authView.authSimple h2{margin:0 0 24px;text-align:center;font-size:22px;line-height:1.2;letter-spacing:-.025em;color:#172033}
-#authView.authSimple .fieldLabel{display:block;margin:0 0 7px;font-size:11px;font-weight:750;color:#4d5b6c}
-#authView.authSimple .authInput{width:100%;height:44px;margin:0 0 16px;padding:0 13px;border:1px solid #dce2ea;border-radius:8px;background:#fff;color:#172033;font-size:13px;outline:none;transition:.15s}
-#authView.authSimple .authInput::placeholder{color:#a2acb8}
-#authView.authSimple .authInput:focus{border-color:#0067ff!important;box-shadow:0 0 0 3px rgba(0,103,255,.08)!important}
-#authView.authSimple .primaryAuth{width:100%;height:44px;margin-top:2px;border:0;border-radius:8px;background:#0067ff!important;color:#fff;font-size:12px;font-weight:850;box-shadow:none}
-#authView.authSimple .primaryAuth:hover{background:#0057d9!important}
+ant}
 #authView.authSimple .authMsg{min-height:18px;margin:11px 0 0;text-align:center;font-size:11px;color:#dc3545}
 #authView.authSimple .authMsg.ok{color:#168153}
 #authView.authSimple .authTabs,#authView.authSimple #googleAuth,#authView.authSimple .orDivider,#authView.authSimple #confirmWrap,#authView.authSimple #loginMeta,#authView.authSimple #authLead{display:none!important}
@@ -181,4 +172,54 @@ ple .authSimpleLogo{display:flex;align-items:center;justify-content:center;gap:1
     signupClient=sdk.createClient(SUPABASE_URL,SUPABASE_KEY,{
       auth:{
         persistSession:false,
-        autoRef
+        autoRefreshToken:false,
+        detectSessionInUrl:false,
+        storageKey:'solare-signup-helper'
+      }
+    });
+    return signupClient;
+  }
+
+  function showLoginMessage(text,isError=false){
+    try{history.replaceState({},'',location.pathname+location.search)}catch(_e){}
+    document.getElementById('authView')?.classList.remove('hidden');
+    document.getElementById('dashView')?.classList.add('hidden');
+    document.getElementById('boardView')?.classList.add('hidden');
+    document.getElementById('tabLogin')?.click();
+    setTimeout(()=>{
+      msg.textContent=text;
+      msg.classList.toggle('ok',!isError);
+    },0);
+  }
+
+  async function finishSignupConfirmation(){
+    if(confirmationHandled)return;
+    confirmationHandled=true;
+
+    if(confirmationError){
+      showLoginMessage('No pudimos validar ese enlace. Solicita una nueva verificación e inténtalo otra vez.',true);
+      return;
+    }
+
+    const started=Date.now();
+    const waitForApp=async()=>{
+      const dash=document.getElementById('dashView');
+      const logout=document.getElementById('logout');
+      if(dash&&!dash.classList.contains('hidden')&&logout&&typeof logout.onclick==='function'){
+        try{await logout.onclick()}catch(_e){}
+        showLoginMessage('Correo verificado correctamente. Ya puedes iniciar sesión.');
+        return;
+      }
+      if(Date.now()-started<12000){
+        setTimeout(waitForApp,100);
+        return;
+      }
+      showLoginMessage('Correo verificado. Ya puedes iniciar sesión.');
+    };
+    waitForApp();
+  }
+
+  function friendlyRateLimitMessage(){
+    const text=String(msg.textContent||'');
+    if(/email rate limit exceeded|rate limit/i.test(text)){
+      msg.textContent='Se alcanzó temporalmente el límite de correos de verif
