@@ -131,3 +131,72 @@
 
 /* Iconoir regular — consistent optical size and official SVG artwork. */
 .solareIdentity .solareIconoir{width:18px;height:18px;flex:none;display:inline-block;vertical-align:middle;overflow:visible;pointer-events:none}.solareIdentity .tool b{display:grid;place-items:center;height:23px}.solareIdentity .tool b .solareIconoir{width:22px;height:22px}.solareIdentity .navIcon .solareIconoir{width:18px;height:18px}.solareIdentity .solareIconTextButton{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;white-space:nowrap}.solareIdentity .solareIconTextButton .solareIconoir{width:16px;height:16px}.solareIdentity .solareAiWelcomeIcon .solareIconoir{width:25px;height:25px}.solareIdentity .solareAiModeIcon .solareIconoir{width:20px;height:20px}.solareIdentity .solareAiDisclosure .solareIconoir{width:15px;height:15px}.solareIdentity .moduleIcon .solareIconoir,.solareIdentity .shareModuleIcon .solareIconoir{width:16px;height:16px}.solareIdentity .addsec .solareIconoir,.solareIdentity .more .solareIconoir{width:17px;height:17px}.solareIdentity .openArrow .solareIconoir{width:19px;height:19px}.solareIdentity .solareIconTextButton:before{content:none!important}@media(max-width:650px){#boardView #nativeAiButton .solareIconLabel{display:none}#dashView #newBoard .solareIconLabel{display:inline}}
+
+/* Solare Studio · dark workspace palette, approved colored window identity. */
+:root{--si-workspace:#101d2d;--si-sidebar:#14243a;--si-surface:#1b2d43;--si-surface-hover:#223950;--si-border-dark:#2b425a;--si-text-dark:#f2f6fc;--si-secondary-dark:#aabdd3;--si-icon-dark:#8ebcff}
+#dashView,#dashView .dashMain,#dashView .phase5TeamDashboard{background:var(--si-workspace)!important;color:var(--si-text-dark)!important}
+#dashView .side{background:var(--si-sidebar)!important;border-color:var(--si-border-dark)!important}
+#dashView .dashTop,#dashView .phase5TeamDashTop{background:var(--si-sidebar)!important;border-color:var(--si-border-dark)!important;color:var(--si-text-dark)!important}
+#dashView .dashTop h1,#dashView .projectsHead h3,#dashView .welcomeStrip h2,#dashView .phase5TeamDashIdentity h1,#dashView .phase5TeamDashSummaryText h2,#dashView .phase5TeamDashProjectsHead h3,#dashView .phase5TeamDashEmpty h3{color:var(--si-text-dark)!important}
+#dashView .search{background:#1b2d43!important;border-color:#34506d!important;color:var(--si-text-dark)!important}
+#dashView .search::placeholder{color:#9aafc8!important}
+#dashView .welcomeStrip{background:linear-gradient(116deg,#1c3049 10%,#203c5b 100%)!important;border-color:#355371!important;box-shadow:0 4px 18px #08101e40}
+#dashView .welcomeStrip:after{background:repeating-radial-gradient(circle at center,transparent 0 25px,#88b5ff23 26px 27px,transparent 28px 47px)!important}
+#dashView .solareEyeline{color:#a0c7ff}
+#dashView .welcomeStrip p,#dashView .projectsHead span,#dashView .phase5TeamDashIdentity p,#dashView .phase5TeamDashSummaryText p,#dashView .phase5TeamDashProjectsHead span,#dashView .phase5TeamDashEmpty p{color:var(--si-secondary-dark)!important}
+#dashView .countBadge,#dashView .phase5TeamDashCount{background:#253f5e!important;border-color:#456487!important;color:#d2e5ff!important}
+#dashView .boardCard,#dashView .phase5TeamDashCard{background:var(--si-surface)!important;border-color:var(--si-border-dark)!important;color:var(--si-text-dark)!important;box-shadow:0 3px 14px #080e1a22}
+#dashView .boardCard:hover,#dashView .phase5TeamDashCard:hover{background:var(--si-surface-hover)!important;border-color:#658cbd!important;box-shadow:0 9px 24px #080e1a40}
+#dashView .cardVisual,#dashView .phase5TeamDashCardVisual{background:linear-gradient(142deg,#243f5c,#192b40)!important;border-color:#2b425a!important}
+#dashView .cardVisual:before,#dashView .phase5TeamDashCardVisual:after{background-image:linear-gradient(#8ebcff16 1px,transparent 1px),linear-gradient(90deg,#8ebcff16 1px,transparent 1px)!important}
+#dashView .stackMini,#dashView .phase5TeamDashStructure i{background:#233d5b!important;border-color:#5277a6!important;border-top-color:#77b1ff!important;box-shadow:0 3px 9px #0003}
+#dashView .stackMini i{background:#7c9bc1!important}
+#dashView .cardInfoText b,#dashView .phase5TeamDashCardMeta b{color:var(--si-text-dark)!important}
+#dashView .cardInfoText span,#dashView .phase5TeamDashCardMeta small{color:var(--si-secondary-dark)!important}
+#dashView .openArrow,#dashView .phase5TeamDashCardMeta>span{color:var(--si-icon-dark)!important}
+#dashView .createProjectCard,#dashView .emptyDash,#dashView .phase5TeamDashEmpty,#dashView .phase5TeamDashSummary{background:#18293d!important;border-color:#36516c!important;color:var(--si-secondary-dark)!important}
+#dashView .createProjectCard strong,#dashView .emptyDash b{color:#dceaff!important}
+#dashView .createProjectCard span,#dashView .emptyDash span{color:var(--si-secondary-dark)!important}
+#dashView .createProjectCard:hover{background:#223a56!important;border-color:#83b7ff!important}
+#dashView .phase5TeamDashManage{background:var(--si-surface)!important;color:var(--si-text-dark)!important;border-color:var(--si-border-dark)!important}
+/* Real Iconoir project icons, no decorative pseudo-glyphs. */
+#dashView .boardList{padding:0 3px}
+#dashView .boardListItem{display:flex;align-items:center;gap:10px;min-height:38px;height:38px;padding:0 9px!important;text-overflow:initial;overflow:hidden;color:#d8e5f5!important;font-size:12px;font-weight:500}
+#dashView .boardListItem:before{content:none!important;display:none!important}
+#dashView .solareProjectIcon{display:grid;place-items:center;width:25px;height:25px;flex:0 0 25px;border-radius:7px;background:#213953;color:var(--si-icon-dark)}
+#dashView .solareProjectIcon .solareIconoir{width:17px;height:17px}
+#dashView .solareProjectLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dashView .boardListItem:hover,#dashView .boardListItem:focus-visible{background:#284460!important;color:#fff!important}
+#dashView .boardListItem:hover .solareProjectIcon{background:#35577b;color:#c2dcff}
+#dashView .boardListItem:focus-visible{outline:2px solid #8ebcff;outline-offset:-2px}
+/* Keep the project header and floating controls in the same night-blue family. */
+#boardView .boardTop,#boardView .tools,#boardView .zoom{background:var(--si-sidebar)!important;border-color:var(--si-border-dark)!important;color:var(--si-text-dark)!important;box-shadow:0 4px 18px #06101c45!important}
+#boardView .boardTop .boardName{color:var(--si-text-dark)!important;caret-color:var(--si-text-dark)}
+#boardView .boardTop .boardCrumb{color:var(--si-secondary-dark)!important}
+#boardView .boardTop .sync{background:#263e56!important;color:#cfdeed!important}
+#boardView .boardTop .backBtn,#boardView .boardTop .topIcon,#boardView .tools .tool,#boardView .zoom button{background:transparent!important;color:#c2d2e6!important}
+#boardView .boardTop .backBtn:hover,#boardView .boardTop .topIcon:hover,#boardView .tools .tool:hover,#boardView .tools .tool.active,#boardView .zoom button:hover{background:#294866!important;color:#eaf3ff!important}
+#boardView .tools .tool.active b{color:#a2ccff!important}
+#boardView .tools .toolSep{background:#36516e!important;border-color:#36516e!important}
+#boardView .zoom span{color:var(--si-text-dark)!important}
+#boardView .boardTop .boardTopActions.phase12UnifiedToolbar #phase6ExportBtn,#boardView .boardTop .boardTopActions.phase12UnifiedToolbar #phase3ShareBtn,#boardView .boardTop .boardTopActions.phase12UnifiedToolbar .phase7Bell,#boardView .boardTop #phase6ExportBtn,#boardView .boardTop #phase3ShareBtn,#boardView .boardTop .phase7Bell{background:#1d344c!important;border-color:#3a5571!important;color:#d7e5f4!important}
+#boardView .boardTop .boardTopActions.phase12UnifiedToolbar #phase6ExportBtn:hover,#boardView .boardTop .boardTopActions.phase12UnifiedToolbar #phase3ShareBtn:hover,#boardView .boardTop .boardTopActions.phase12UnifiedToolbar .phase7Bell:hover{background:#2b4865!important;color:#fff!important;border-color:#668cb8!important}
+#boardView .boardTop .phase12UnifiedToolbar .phase9Avatar{border-color:var(--si-sidebar)!important;box-shadow:0 0 0 1px #4b6886!important}
+#boardView .solareAiButton{background:#253b59!important;border-color:#698ec6!important;color:#e0edff!important}
+#boardView .solareAiButton:hover{background:#35547c!important}
+/* Solid full-width window color, separate header and body, preserve actual stored geometry. */
+#boardView .window,#shareBoard .shareWindow{background:transparent!important;outline:none!important;box-shadow:none!important;border-radius:0!important}
+#boardView .titlebar,#shareBoard .shareWindowTitle{background-image:none!important;border-radius:10px!important;box-shadow:0 4px 14px #07111d28!important;color:var(--si-header-ink,#fff)!important}
+#boardView .titlebar[style*="--si-header-color"],#shareBoard .shareWindowTitle[style*="--si-header-color"]{background-color:var(--si-header-color)!important}
+#boardView .wtitle,#shareBoard .shareWindowTitle strong{color:var(--si-header-ink,#fff)!important;text-align:center!important;font-weight:760!important}
+#boardView .windowIndex,#shareBoard .shareWindowIndex{color:var(--si-header-ink,#fff)!important;background:transparent!important;font-weight:750!important;opacity:.9;padding:2px 0}
+#boardView .titlebar .more{color:var(--si-header-ink,#fff)!important;background:transparent!important}
+#boardView .titlebar .more:hover,#boardView .wtitle.edit{background:#00000018!important}
+#boardView .module,#shareBoard .shareModule{border:1px solid #dbe4ee!important;border-radius:12px!important;background:#fff!important;box-shadow:0 6px 20px #07111d28!important}
+#boardView .mhead,#shareBoard .shareModuleHead{border-top:0!important;border-radius:11px 11px 0 0!important}
+#boardView .rows,#shareBoard .shareRows{border-radius:0 0 11px 11px!important}
+.solareShared .shareTop,.solareShared .shareZoom{background:var(--si-sidebar)!important;color:var(--si-text-dark)!important;border-color:var(--si-border-dark)!important}
+.solareShared .shareBrand strong,.solareShared .shareTitleWrap h1,.solareShared .shareZoom span{color:var(--si-text-dark)!important}
+.solareShared .shareCrumb{color:var(--si-secondary-dark)!important}
+.solareShared .shareZoom button{color:#c2d2e6!important;background:transparent!important}
+.solareShared .shareZoom button:hover{background:#294866!important;color:#fff!important}
