@@ -1,0 +1,15 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Volver a Solare IA</title>
+<style>body{max-width:32rem;margin:12vh auto;padding:20px;font:17px/1.6 system-ui;color:#21231e}a{color:#1547bc}</style>
+<h1>Solare IA</h1><p>Inicia la vinculación desde el complemento privado.</p>
+<a href="https://solare-ia.eljeipiii.chatgpt.site/" rel="noreferrer">Volver a Solare IA</a>
+<script>
+(()=>{
+ const p=new URLSearchParams(location.search)
+ history.replaceState(null,'',location.pathname)
+ const state=p.get('state'),code=p.get('code'),issuer=p.get('iss')
+ if(top!==self||location.origin!=='https://solare-ia.vercel.app'||p.has('error')||p.getAll('state').length!==1||p.getAll('code').length!==1||!/^sites_[A-Za-z0-9_-]{43}$/.test(state)||!code||code.length>2048||(issuer&&issuer!=='https://oixqitkoxwoglqfugorb.supabase.co/auth/v1'))return
+ location.replace('https://solare-ia.eljeipiii.chatgpt.site/#'+new URLSearchParams({state,code}))
+})()
+</script></html>
