@@ -1,4 +1,4 @@
-ee').value=s.assignee||profileName;$('#star').textContent=s.star?'★':'☆';$('#watch').style.background=s.watch?'#eeecff':'#fff';renderTags(s);renderComments(s);renderActivity(s);renderBacklinks(s);$('#colors').innerHTML='';COLORS.forEach(c=>{const b=document.createElement('button');b.className='color';b.style.background=c;b.onclick=async()=>{s.color=c;await supabase.from('sections').update({color:c}).eq('id',s.id);await logActivity(s.id,'Cambió el color');renderBoard();backdrop.classList.remove('hidden');fillModal()};$('#colors').appendChild(b)})}
+tyle.background=s.watch?'#eeecff':'#fff';renderTags(s);renderComments(s);renderActivity(s);renderBacklinks(s);$('#colors').innerHTML='';COLORS.forEach(c=>{const b=document.createElement('button');b.className='color';b.style.background=c;b.onclick=async()=>{s.color=c;await supabase.from('sections').update({color:c}).eq('id',s.id);await logActivity(s.id,'Cambió el color');renderBoard();backdrop.classList.remove('hidden');fillModal()};$('#colors').appendChild(b)})}
 function renderBacklinks(s){const related=(S.connections||[]).filter(c=>c.from===s.id||c.to===s.id);$('#backlinkCount').textContent=related.length;const w=$('#backlinks');w.innerHTML='';if(!related.length){w.innerHTML='<div class="empty">Las conexiones de esta sección aparecerán aquí.</div>';return}related.forEach(c=>{const otherId=c.from===s.id?c.to:c.from;const other=findSection(otherId);if(!other)return;const d=document.createElement('div');d.className='backlink-item';d.innerHTML='<span class="from-page"></span><span class="arrow">›</span><span class="to-section"></span>';d.querySelector('.from-page').textContent=other.p.title;d.querySelector('.to-section').textContent=other.s.title;d.onclick=()=>gotoBacklink(otherId);w.appendChild(d)})}
 async function gotoBacklink(id){await closeModal();focusSection(id)}
 function focusSection(id){const f=findSection(id);if(!f)return;const targetX=f.p.x+143,targetY=f.p.y+120,z=S.cam.z;S.cam.x=work.clientWidth/2-targetX*z;S.cam.y=work.clientHeight/2-targetY*z;renderBoard();queueCamSave();openSection(id)}
@@ -207,7 +207,7 @@ let ctx,active,report,busy=false,selected=new Set(),message,mode='complete';
 const modes=[{id:'complete',title:'Análisis completo',description:'Estructura, contenido y referencias visuales.',icon:'sparkles',action:'Iniciar análisis'},{id:'structure',title:'Estructura y contenido',description:'Arquitectura, jerarquía, navegación y textos.',icon:'layout',action:'Analizar estructura'},{id:'references',title:'Referencias web',description:'Color, tipografía, composición y componentes.',icon:'globe',action:'Buscar referencias'}];
 function glyph(name){return window.solareIconoir(name)||document.createElement('span')}
 function setBusy(value){busy=value;button.disabled=value;close.disabled=value;}
-function setMessage(text){if(message)message.textContent=text}
+function setMessage(text,error=false){if(message){message.textContent=text;message.classList.toggle('is-error',error);message.setAttribute('role',error?'alert':'status')}}
 function action(text,fn,cls='solareAiPrimary'){const b=el('button',cls,text);b.type='button';b.onclick=fn;return b}
 const labels={none:'Solo recomendación',rename_page:'Renombrar ventana',rename_section:'Renombrar sección',append_section_text:'Agregar contenido',add_section:'Crear sección',add_page:'Crear ventana',add_reference:'Referencia visual'};
 function frame(isIntro=false){
@@ -221,9 +221,9 @@ function intro(){
  hero.append(mark,el('h3','','¿Qué quieres analizar?'),el('p','','Elige el enfoque de la IA para este proyecto.'));body.append(hero);
  const group=el('fieldset','solareAiModes');const legend=el('legend','solareAiSrOnly','Tipo de análisis');group.append(legend);
  const b=action(modes.find(m=>m.id===mode).action,async()=>{
-  if(busy)return;b.disabled=true;setBusy(true);group.disabled=true;setMessage(mode==='references'?'Preparando referencias de diseño web…':'Analizando tu sitemap…');
+  if(busy)return;b.disabled=true;setBusy(true);group.disabled=true;b.textContent='Analizando…';setMessage(mode==='references'?'Preparando referencias de diseño web…':'Analizando tu sitemap…');
   try{report=await ctx.request({action:'analyze',board_id:active.id,confirm_cost:true,mode});selected.clear();renderReport()}
-  catch(e){setMessage(e.message);b.disabled=false;group.disabled=false}finally{setBusy(false)}
+  catch(e){setMessage(e?.message||'No se pudo completar el análisis.',true);b.disabled=false;group.disabled=false;b.textContent=modes.find(m=>m.id===mode).action;}finally{setBusy(false)}
  });
  for(const m of modes){
   const label=el('label','solareAiMode'),radio=el('input');radio.type='radio';radio.name='solare-ai-mode';radio.value=m.id;radio.checked=mode===m.id;
@@ -466,5 +466,4 @@ function injectStyles(){
   const s=document.createElement('style');
   s.id='phase6Styles';
   s.textContent=`
-    .phase6ExportBtn{height:34px;border:1px solid #dfe5ec;border-radius:7px;background:#fff;color:#4f5e6e;padding:0 10px;font-size:10px;font-weight:800;display:flex;align-items:center;gap:6px;white-space:nowrap}
-    .phase6ExportBtn:hover,.phase6ExportBtn.active
+    .phase6ExportBtn{height:34px;border:1px solid #dfe5ec;border-radius:7px;background:#fff;color:#4f5e6e;padding:0 10px;font-size:10px;font-weight:800;display:flex;a

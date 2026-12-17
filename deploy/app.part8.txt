@@ -1,4 +1,6 @@
-true);
+
+  selected={...pair,path};
+  styleSelected(path,true);
   positionButton();
   toast('Conexión seleccionada. Suprimir elimina solo esta línea.');
 }
