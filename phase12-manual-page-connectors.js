@@ -253,7 +253,7 @@ async function boardFromPage(pageId){const rows=await rest(`pages?id=eq.${encode
 async function loadForBoard(id){
   const seq=++loadSeq;
   try{const rows=await rest(`page_connections?board_id=eq.${encodeURIComponent(id)}&select=id,board_id,from_page_id,to_page_id,from_side,to_side,route,arrow_end,updated_at&order=created_at.asc`);if(seq!==loadSeq)return;connections=Array.isArray(rows)?rows:[];loadedOnce=true;scheduleRender()}
-  catch(err){if(seq!==loadSeq)return;connections=[];console.warn('manual connector load',err);scheduleRender()}
+  catch(err){if(seq!==loadSeq)return;console.warn('manual connector load',err);scheduleRender()}
 }
 async function ensureBoardContext(){
   if(!boardOpen())return;const first=$('#board .window[data-id]');if(!first)return;const pid=first.dataset.id;if(!pid)return;
@@ -286,6 +286,10 @@ function bind(){
   const board=$('#board');if(board)new MutationObserver(()=>{prepareAnchors();ensureBoardContext();scheduleRender()}).observe(board,{childList:true,subtree:true});
   const tools=$('.tools');if(tools)new MutationObserver(()=>setTimeout(modeTick,0)).observe(tools,{attributes:true,subtree:true,attributeFilter:['class']});
   window.addEventListener('resize',scheduleRender);document.addEventListener('wheel',scheduleRender,{passive:true});document.addEventListener('pointermove',e=>{if(!createDrag&&!editDrag&&boardOpen())scheduleRender()},{passive:true});
+  window.addEventListener('solare:sync-connectors',e=>{
+    const id=e.detail?.id;
+    if(id&&boardOpen()&&boardId===id&&!createDrag&&!editDrag)loadForBoard(id);
+  });
   setInterval(modeTick,700);
 }
 
