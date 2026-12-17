@@ -51,3 +51,22 @@ test('pagination retains records and rejects stale revisions',()=>{
  assert.equal(JSON.parse(records.map(r=>r.json_fragment).join('')).description_html.length,40000);
  assert.throws(()=>handler.paginate(data,1,'a'.repeat(64)),/revisión/);
 });
+
+test('OAuth writes advertise openid and reject tokens without the authorized write claim before accessing Supabase',async()=>{
+ const old={...process.env};
+ try{
+  const resource='https://example.com/mcp',client='test-client';
+  Object.assign(process.env,{SOLARE_SUPABASE_PUBLISHABLE_KEY:'test',SOLARE_MCP_RESOURCE:resource,SOLARE_MCP_OAUTH_CLIENT_ID:client,SOLARE_MCP_ENABLE_WRITES:'true'});
+  const tools=(await call('tools/list')).body.result.tools;
+  assert.deepEqual(tools.find(t=>t.name==='apply_sitemap_edits').securitySchemes,[{type:'oauth2',scopes:['openid']}]);
+  const claims={iss:'https://oixqitkoxwoglqfugorb.supabase.co/auth/v1',aud:resource,client_id:client,role:'authenticated',sub:'11111111-1111-4111-8111-111111111111',exp:Math.floor(Date.now()/1000)+600,is_anonymous:false,solare_write:true};
+  for(const patch of [{solare_write:false},{solare_write:undefined},{is_anonymous:true},{aud:'https://wrong.example/mcp'},{client_id:'another-client'},{exp:0}]){
+   const token='a.'+Buffer.from(JSON.stringify({...claims,...patch})).toString('base64url')+'.c';
+   const denied=await call('tools/call',{name:'apply_sitemap_edits',arguments:{link,revision:'a'.repeat(64),operations:[]}},{authorization:'Bearer '+token});
+   assert.equal(denied.body.result.isError,true);
+   assert.match(denied.body.result._meta['mcp/www_authenticate'][0],/scope="openid"/);
+  }
+ }finally{
+  for(const key of ['SOLARE_SUPABASE_PUBLISHABLE_KEY','SOLARE_MCP_RESOURCE','SOLARE_MCP_OAUTH_CLIENT_ID','SOLARE_MCP_ENABLE_WRITES']){if(old[key]===undefined)delete process.env[key];else process.env[key]=old[key];}
+ }
+});
