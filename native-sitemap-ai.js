@@ -18,7 +18,7 @@ function frame(){
 }
 function intro(){
  frame();
- body.append(el('div','solareAiNotice','Este análisis usa GPT-5.4 mini. Al analizar, se enviarán a OpenAI los textos y estructura del tablero, no las imágenes ni los comentarios. Se descontará el consumo de tu saldo de API. Puede sugerir referencias visuales mediante enlaces de búsqueda, sin generar ni descargar imágenes. Disponible inicialmente para la cuenta propietaria autorizada.'));
+ body.append(el('div','solareAiNotice','Este análisis usa GPT-5.4 mini. Al analizar, se enviarán a OpenAI los textos y estructura del tablero, no las imágenes ni los comentarios. Se descontará el consumo de tu saldo de API. Prioriza sitios web reales como referencias de color, tipografía, composición y componentes. Solo enlaces, sin generar ni descargar imágenes. Disponible inicialmente para la cuenta propietaria autorizada.'));
  const b=action('Analizar sitemap',async()=>{
   if(busy)return;b.disabled=true;setBusy(true);setMessage('Analizando la estructura y el contenido…');
   try{report=await ctx.request({action:'analyze',board_id:active.id,confirm_cost:true});selected.clear();renderReport()}
@@ -42,7 +42,7 @@ function renderReport(){
   const card=el('article','solareAiFinding'),top=el('div','solareAiFindingTop');
   const priority=el('span','solareAiPriority',f.priority);top.append(priority,el('span','solareAiType',labels[f.kind]||f.kind));
   if(f.kind!=='none'){const check=el('input');check.type='checkbox';check.setAttribute('aria-label','Seleccionar recomendación '+(i+1));check.onchange=()=>{if(check.checked)selected.add(i);else selected.delete(i);apply.disabled=!selected.size;apply.textContent='Aplicar '+selected.size+' seleccionadas'};top.append(check)}
-  card.append(top,el('p','',f.rationale));if(f.title)card.append(el('strong','',f.title));if(f.kind==='add_reference'&&f.reference){const ref=el('div','solareAiRef');if(f.location)ref.append(el('small','solareAiRefLocation',f.location));ref.append(el('p','','Qué observar: '+f.reference.purpose));const a=el('a','solareAiRefLink',f.reference.label+' · Abrir búsqueda ↗');a.href=f.reference.url;a.target='_blank';a.rel='noopener noreferrer';ref.append(a,el('small','solareAiRefHint','Enlace de búsqueda; no se ha verificado una imagen individual.'));card.append(ref)}else if(f.text)card.append(el('div','solareAiProposed',f.text));body.append(card);
+  card.append(top,el('p','',f.rationale));if(f.title)card.append(el('strong','',f.title));if(f.kind==='add_reference'&&f.reference){const ref=el('div','solareAiRef');if(f.location)ref.append(el('small','solareAiRefLocation',f.location));ref.append(el('p','','Qué observar: '+f.reference.purpose));const a=el('a','solareAiRefLink',f.reference.label+(f.reference.kind==='website'?' · Ver sitio web ↗':f.reference.kind==='gallery'?' · Ver galería ↗':' · Abrir búsqueda ↗'));a.href=f.reference.url;a.target='_blank';a.rel='noopener noreferrer';ref.append(a,el('small','solareAiRefHint',f.reference.kind==='website'?'Sitio web de referencia · busca el bloque indicado.':f.reference.kind==='gallery'?'Galería de diseño web · explora el tipo sugerido.':'Enlace de búsqueda; no se ha verificado una imagen individual.'));card.append(ref)}else if(f.text)card.append(el('div','solareAiProposed',f.text));body.append(card);
  });
  if(!report.findings.length)body.append(el('p','','No se detectaron mejoras concretas.'));
  footer.append(action('Volver',intro,'solareAiSecondary'),apply);
@@ -55,13 +55,14 @@ dialog.addEventListener('keydown',e=>e.stopPropagation());
 const desc=document.getElementById('desc');
 if(desc){
  const saved=el('section','solareAiSavedRefs');saved.hidden=true;desc.insertAdjacentElement('afterend',saved);
+ const allowedSites=new Set(["https://superpower.com/","https://www.huhealth.co/","https://linear.app/","https://stripe.com/","https://www.apple.com/","https://www.notion.com/","https://www.allbirds.com/","https://www.patagonia.com/","https://www.lapa.ninja/"]);
  const allowed=/^https:\/\/(?:www\.pexels\.com\/search\/[a-z0-9% -]+\/|unsplash\.com\/s\/photos\/[a-z0-9% -]+|dribbble\.com\/search\/[a-z0-9% -]+)$/i;
  function renderSaved(){
   const paragraphs=[...desc.querySelectorAll('p')],refs=new Map();
   for(const p of paragraphs){
    const lines=p.innerText.split(/\r?\n/).map(x=>x.trim());
    for(let i=0;i+2<lines.length;i++){
-    if(!lines[i].startsWith('REFERENCIA VISUAL · ')||!lines[i+1].startsWith('Qué observar: ')||!allowed.test(lines[i+2]))continue;
+    if(!lines[i].startsWith('REFERENCIA VISUAL · ')||!lines[i+1].startsWith('Qué observar: ')||(!allowedSites.has(lines[i+2])&&!allowed.test(lines[i+2])))continue;
     refs.set(lines[i+2],{label:lines[i].slice('REFERENCIA VISUAL · '.length),purpose:lines[i+1].slice('Qué observar: '.length)});
    }
   }
