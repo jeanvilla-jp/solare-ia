@@ -1,0 +1,7 @@
+(function(){
+'use strict';
+const defs={select:['M4 3l15 11-8 1-4 7-3-19z'],hand:['M8 13V5a2 2 0 0 1 4 0v6-8a2 2 0 0 1 4 0v8-5a2 2 0 0 1 4 0v9c0 4-3 7-7 7h-1c-3 0-5-1-7-4l-3-5a2 2 0 0 1 3-2l3 2z'],page:['M3 4h18v16H3z','M3 9h18'],connect:['M3 5h5v5H3z','M16 14h5v5h-5z','M8 7.5h5v9h3'],note:['M4 3h16v12l-6 6H4z','M14 21v-6h6','M7 7h10M7 11h7'],fit:['M9 3H3v6M15 3h6v6M3 15v6h6M21 15v6h-6'],recent:['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18','M12 7v5l3 2'],projects:['M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z']};
+function icon(name){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','19');svg.setAttribute('height','19');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.65');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');for(const d of defs[name]||[]){const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);svg.append(p)}return svg}
+document.querySelectorAll('.tools .tool').forEach(b=>{const key=b.dataset.tool||(b.id==='fitTool'?'fit':'');const target=b.querySelector('b');if(target&&defs[key])target.replaceChildren(icon(key))});
+document.querySelectorAll('.sideNav .navIcon').forEach((n,i)=>{if(i<2)n.replaceChildren(icon(i===0?'recent':'projects'))});
+})();

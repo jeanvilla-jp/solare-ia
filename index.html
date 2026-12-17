@@ -14,10 +14,11 @@
 <link rel="stylesheet" href="./phase12-ux.css?v=20260908c">
 <link rel="stylesheet" href="./phase12-menu-layer.css?v=20260910a">
 <link rel="stylesheet" href="./native-sitemap-ai.css?v=5">
-</head><body>
+<link rel="stylesheet" href="./solare-identity.css?v=1">
+</head><body class="solareIdentity">
 
 <section id="authView" class="authSimple">
-  <div class="authSimpleWrap">
+  <div class="authSimpleWrap"><div class="solareAuthIntro" aria-hidden="true"><div class="solareAuthTag"><span class="solareSun"></span> SOLARE / STUDIO</div><div class="solareAuthHero">Toda gran experiencia<br>empieza con una <em>estructura.</em></div><p>Organiza la arquitectura de tus proyectos y transforma ideas en experiencias digitales.</p><div class="solareAuthDiagram"><span></span><span></span><span></span><span></span><span></span><i></i><i></i><i></i></div><div class="solareAuthFoot">ARQUITECTURA · EXPERIENCIA · INTELIGENCIA</div></div>
     <div class="authSimpleLogo"><span class="brandMark"></span><span>SOLARE IA</span></div>
     <div class="authCard">
       <h2 id="authTitle">Iniciar sesión</h2>
@@ -41,7 +42,7 @@
 
 <section id="dashView" class="hidden">
   <aside class="side">
-    <div class="sideHead"><span class="brandMark"></span><span class="sideTitle">SOLARE IA</span></div>
+    <div class="sideHead"><span class="brandMark"></span><div class="solareSideBrand"><span class="sideTitle">SOLARE<span class="solareBrandIA"> IA</span></span><span>DESIGN WORKSPACE</span></div></div>
     <div class="sideWorkspace"><b>Workspace personal</b><span id="workspaceEmail">—</span></div>
     <nav class="sideNav"><button class="navBtn active"><span class="navIcon">◷</span>Recientes</button><button class="navBtn"><span class="navIcon">▦</span>Todos los proyectos</button></nav>
     <div class="sideSection">Privado</div><div id="boardList" class="boardList"></div>
@@ -50,8 +51,8 @@
   <main class="dashMain">
     <header class="dashTop"><h1>◷ Recientes</h1><div class="dashActions"><input id="searchBoards" class="search" placeholder="Buscar proyecto…" /><button id="newBoard" class="newBoard">＋ Crear nuevo proyecto</button></div></header>
     <div class="dashBody">
-      <div class="welcomeStrip"><div><h2 id="hello">Tus proyectos</h2><p>Organiza la arquitectura de cada sitio o producto en un espacio independiente.</p></div><span id="boardCount" class="countBadge">0 proyectos</span></div>
-      <div class="projectsHead"><h3>Hoy</h3><span>Última edición</span></div>
+      <div class="welcomeStrip"><div><span class="solareEyeline">TU ESPACIO DE DISEÑO</span><h2 id="hello">Tus proyectos</h2><p>Organiza la arquitectura de cada sitio o producto en un espacio independiente.</p></div><span id="boardCount" class="countBadge">0 proyectos</span></div>
+      <div class="projectsHead"><h3>Proyectos recientes</h3><span>Última edición</span></div>
       <div id="cards" class="cards"></div>
     </div>
   </main>
@@ -59,8 +60,8 @@
 
 <section id="boardView" class="hidden">
   <header class="boardTop">
-    <button id="backDash" class="backBtn">‹</button>
-    <div class="boardBrand"><span class="brandMark"></span><span class="boardCrumb">Privado /</span></div>
+    <button id="backDash" class="backBtn" title="Volver a proyectos" aria-label="Volver a proyectos">‹</button>
+    <div class="boardBrand"><span class="brandMark"></span><span class="boardCrumb">Workspace /</span></div>
     <input id="boardName" class="boardName" />
     <span id="syncState" class="sync">Guardado</span>
     <div class="boardTopActions"><button id="nativeAiButton" class="solareAiButton" type="button" title="Analizar sitemap con IA"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3zM20 3v4m-2-2h4"/></svg><span>Analizar sitemap</span></button><button id="themeBtn" class="topIcon" title="Personalizar colores">◐</button><button id="newPage" class="newPage">＋ Nueva ventana</button><div id="boardAvatar" class="boardAvatar">U</div></div>
@@ -131,6 +132,7 @@
 <script src="./phase12-multiselect.js?v=20260909a"></script>
 <script src="./phase12-section-drag.js?v=20260909a"></script>
 <script src="./phase12-text-tool.js?v=20260914a"></script>
+<script src="./solare-identity.js?v=1"></script>
 <script>
 document.addEventListener('keydown',function(e){
   const board=document.getElementById('boardView');

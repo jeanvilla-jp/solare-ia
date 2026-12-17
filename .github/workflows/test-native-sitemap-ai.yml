@@ -1,7 +1,7 @@
 name: Test native sitemap AI
 on:
   push:
-    branches: [feature/native-sitemap-ai, feature/native-ai-references, feature/web-design-references, feature/solare-analysis-panel, main]
+    branches: [feature/native-sitemap-ai, feature/native-ai-references, feature/web-design-references, feature/solare-analysis-panel, feature/solare-identity, main]
   pull_request:
     paths: ['api/sitemap-ai.js','native-sitemap-ai.js','tests/native-sitemap-ai.test.cjs','app.js','index.html']
 permissions:
@@ -14,5 +14,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check api/sitemap-ai.js && node --check native-sitemap-ai.js && node --check app.js
+      - run: node --check api/sitemap-ai.js && node --check native-sitemap-ai.js && node --check app.js && node --check solare-identity.js
       - run: node --test tests/native-sitemap-ai.test.cjs
