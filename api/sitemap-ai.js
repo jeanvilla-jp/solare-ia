@@ -140,9 +140,13 @@ function plan(s,findings){
  }
  return ops;
 }
-async function analyze(s,key){
+const analysisModes={complete:'Incluye mejoras estructurales, de contenido y referencias cuando aporten valor.',structure:'Limita el análisis a arquitectura, navegación, jerarquía y contenido. No devuelvas hallazgos add_reference.',references:'Analiza exclusivamente la dirección visual y referencias de sitios web reales pertinentes a las secciones existentes. Devuelve únicamente hallazgos add_reference; no propongas ediciones de títulos, contenido ni nuevas ventanas o secciones. Prioriza color, composición, tipografía y componentes; sugiere entre 1 y 3 enlaces pertinentes por sección cuando aporten valor. El resumen debe tratar la dirección visual, no una auditoría estructural.'};
+function analysisMode(value){if(value===undefined)return 'complete';if(typeof value!=='string'||!Object.hasOwn(analysisModes,value))fail(400,'Tipo de análisis no válido.');return value}
+function matchesMode(f,mode){return mode==='complete'||(mode==='references'?f.kind==='add_reference':f.kind!=='add_reference')}
+async function analyze(s,key,mode='complete'){
+ mode=analysisMode(mode);
  const data=aiInput(s);
- const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,store:false,instructions,input:data,reasoning:{effort:'low'},max_output_tokens:MAX_OUTPUT,text:{format:{type:'json_schema',name:'solare_analysis',strict:true,schema}}}),signal:AbortSignal.timeout(65000),redirect:'error',cache:'no-store'});
+ const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:MODEL,store:false,instructions:instructions+' Enfoque seleccionado: '+analysisModes[mode],input:data,reasoning:{effort:'low'},max_output_tokens:MAX_OUTPUT,text:{format:{type:'json_schema',name:'solare_analysis',strict:true,schema}}}),signal:AbortSignal.timeout(65000),redirect:'error',cache:'no-store'});
  if(!r.ok)fail(502,'OpenAI no completó el análisis. Comprueba el saldo, permisos de la clave y modelo disponible.');
  const v=await r.json();
  if(v.status!=='completed')fail(502,'El análisis quedó incompleto. No se aplicó ningún cambio.');
@@ -151,7 +155,7 @@ async function analyze(s,key){
  let report;try{report=JSON.parse(output)}catch{fail(502,'No se pudo interpretar el resultado de IA.')}
  if(typeof report.summary!=='string'||report.summary.length>5000||!Array.isArray(report.findings)||report.findings.length>8)fail(502,'El análisis no cumple los límites de seguridad.');
  const findings=[];const seen=new Set();const refCounts=new Map();
- for(const raw of report.findings){let f;try{f=normalize(raw)}catch{continue}
+ for(const raw of report.findings){let f;try{f=normalize(raw)}catch{continue}if(!matchesMode(f,mode))continue;
   if(f.kind==='add_reference'){const key=f.target_id+'|'+f.reference.url;const count=refCounts.get(f.target_id)||0;if(seen.has(key)||count>=3)continue;try{plan(s,[f])}catch{continue}seen.add(key);refCounts.set(f.target_id,count+1);const sec=s.sections.find(x=>x.id===f.target_id),page=s.pages.find(x=>x.id===sec?.page_id);f.location=[page?.title,sec?.title].filter(Boolean).join(' / ');findings.push(f);continue}
   if(f.kind!=='none'){try{plan(s,[f])}catch{f={...f,kind:'none'}}}findings.push(f);
  }
@@ -182,7 +186,8 @@ async function handler(req,res){
   if(body.action==='status')return res.status(200).json({ok:true,model:MODEL,counts:{pages:s.pages.length,sections:s.sections.length}});
   if(body.action==='analyze'){
    if(body.confirm_cost!==true)fail(400,'Confirma el uso de la API.');
-   const report=await analyze(s,cfg.apiKey);
+   const mode=analysisMode(body.mode);
+   const report=await analyze(s,cfg.apiKey,mode);
    return res.status(200).json({...report,revision:revision(s),counts:{pages:s.pages.length,sections:s.sections.length}});
   }
   if(body.confirm_apply!==true||typeof body.revision!=='string'||body.revision!==revision(s))fail(409,'El proyecto cambió. Analízalo nuevamente antes de aplicar cambios.');
@@ -194,4 +199,4 @@ async function handler(req,res){
  }catch(e){return res.status(e instanceof HttpError?e.status:500).json({error:e instanceof HttpError?e.message:'No se pudo completar la operación de IA.'})}
 }
 module.exports=handler;
-module.exports.reference=reference;module.exports.plan=plan;module.exports.aiInput=aiInput;module.exports.revision=revision;
+module.exports.analysisMode=analysisMode;module.exports.matchesMode=matchesMode;module.exports.reference=reference;module.exports.plan=plan;module.exports.aiInput=aiInput;module.exports.revision=revision;
