@@ -264,3 +264,8 @@
 .solareIdentity .phase11TrashBackdrop,.solareIdentity .phase5CreateBackdrop,.solareIdentity .phase5TeamBackdrop,.solareIdentity .phase8Backdrop,.solareIdentity .phase5MoveBackdrop,.solareIdentity .backdrop{background:#07111d88!important;backdrop-filter:blur(4px)}
 .solareIdentity .phase11TrashPanel button,.solareIdentity .phase5TeamPanel button,.solareIdentity .phase5CreateCard button,.solareIdentity .phase8Panel button,.solareIdentity .phase5MoveCard button,.solareIdentity .phase3SharePopover button{border-radius:8px}
 @media(max-width:520px){.solareConfirmDialog{padding:22px}.solareConfirmActions{display:grid;grid-template-columns:1fr}.solareConfirmActions .solareConfirmCancel{order:2}.solareUndoNotice{bottom:76px;gap:10px}}
+
+/* Final auth layout: reset the legacy two-column grid and center on the actual viewport. */
+#authView.authSimple:not(.hidden){position:fixed!important;inset:0!important;box-sizing:border-box!important;width:100%!important;height:100dvh!important;min-height:0!important;max-height:none!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;grid-template-columns:none!important;grid-template-rows:none!important;overflow-x:hidden!important;overflow-y:auto!important}
+#authView.authSimple .authSimpleWrap{position:relative!important;inset:auto!important;transform:none!important;box-sizing:border-box!important;flex:0 0 auto!important;width:min(100%,430px)!important;max-width:430px!important;margin-block:auto!important;margin-inline:auto!important;align-self:center!important;grid-column:auto!important;grid-row:auto!important}
+#authView.authSimple .authCard,#authView.authSimple .authSimpleLogo{grid-column:auto!important;grid-row:auto!important}
