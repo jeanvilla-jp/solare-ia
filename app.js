@@ -349,6 +349,21 @@ document.addEventListener('keydown',e=>{
 });
 window.addEventListener('beforeunload',()=>{if(currentSection)persistModal()});
 
+window.solareNativeAIContext={
+ board:()=>S?{id:S.id,title:S.title}:null,
+ request:async (payload)=>{
+  const id=S?.id;
+  if(!id||payload.board_id!==id||currentSection||!backdrop.classList.contains('hidden'))throw Error('Cierra la sección abierta y vuelve a intentar.');
+  if($('#syncState').textContent!=='Guardado')throw Error('Espera a que se guarden los cambios del proyecto.');
+  const {data:{session},error}=await supabase.auth.getSession();
+  if(error||!session?.access_token||S?.id!==id)throw Error('Tu sesión no está disponible.');
+  const r=await fetch('/api/sitemap-ai',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store',signal:AbortSignal.timeout(90000)});
+  const result=await r.json().catch(()=>({}));
+  if(!r.ok)throw Error(result.error||'No se pudo conectar con Solare IA.');
+  return result;
+ },
+ refresh:async id=>{if(S?.id===id)await openBoard(id)}
+};
 boot();
 
     }catch(err){
